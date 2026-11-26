@@ -1,0 +1,41 @@
+{
+  "additionalProperties": false,
+  "description": "Coverage parameters consumed by ``CoveragePlanner``.",
+  "properties": {
+    "altitude_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Altitude M",
+      "type": "number"
+    },
+    "max_scouts": {
+      "default": 3,
+      "minimum": 1,
+      "title": "Max Scouts",
+      "type": "integer"
+    },
+    "min_scouts": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Min Scouts",
+      "type": "integer"
+    },
+    "overlap": {
+      "exclusiveMaximum": 1.0,
+      "minimum": 0.0,
+      "title": "Overlap",
+      "type": "number"
+    },
+    "speed_ms": {
+      "exclusiveMinimum": 0.0,
+      "title": "Speed Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "altitude_m",
+    "overlap",
+    "speed_ms"
+  ],
+  "title": "CoverageSpec",
+  "type": "object"
+}

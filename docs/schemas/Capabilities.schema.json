@@ -1,0 +1,219 @@
+{
+  "$defs": {
+    "CameraSpec": {
+      "additionalProperties": false,
+      "description": "Geometric camera description used by geolocation and coverage planning.",
+      "properties": {
+        "fps": {
+          "exclusiveMinimum": 0.0,
+          "title": "Fps",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "hfov_deg": {
+          "exclusiveMaximum": 180.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Hfov Deg",
+          "type": "number"
+        },
+        "intrinsics_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intrinsics File"
+        },
+        "tilt_down_deg": {
+          "maximum": 90.0,
+          "minimum": 0.0,
+          "title": "Tilt Down Deg",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "hfov_deg",
+        "tilt_down_deg"
+      ],
+      "title": "CameraSpec",
+      "type": "object"
+    },
+    "EnergySpec": {
+      "additionalProperties": false,
+      "description": "Battery, power and thrust parameters for the energy model.\n\nValues are initial estimates until measured on the real platform; the\nfields are kept explicit so measurements can replace them without code\nchanges.",
+      "properties": {
+        "e_cap_wh": {
+          "exclusiveMinimum": 0.0,
+          "title": "E Cap Wh",
+          "type": "number"
+        },
+        "eta_prop": {
+          "default": 0.6,
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "Eta Prop",
+          "type": "number"
+        },
+        "mass_empty_kg": {
+          "exclusiveMinimum": 0.0,
+          "title": "Mass Empty Kg",
+          "type": "number"
+        },
+        "mass_payload_kg": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Mass Payload Kg",
+          "type": "number"
+        },
+        "p_cruise_w": {
+          "exclusiveMinimum": 0.0,
+          "title": "P Cruise W",
+          "type": "number"
+        },
+        "p_hover_w": {
+          "exclusiveMinimum": 0.0,
+          "title": "P Hover W",
+          "type": "number"
+        },
+        "soh": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Soh",
+          "type": "number"
+        },
+        "thrust_max_n": {
+          "exclusiveMinimum": 0.0,
+          "title": "Thrust Max N",
+          "type": "number"
+        },
+        "v_cruise_ms": {
+          "exclusiveMinimum": 0.0,
+          "title": "V Cruise Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e_cap_wh",
+        "p_hover_w",
+        "p_cruise_w",
+        "v_cruise_ms",
+        "mass_empty_kg",
+        "thrust_max_n"
+      ],
+      "title": "EnergySpec",
+      "type": "object"
+    },
+    "PositionSource": {
+      "description": "Where the platform gets its position from.",
+      "enum": [
+        "none",
+        "gps",
+        "vio",
+        "sim_truth"
+      ],
+      "title": "PositionSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Declared capabilities of one platform.\n\n``supports`` is the closed vocabulary of operations the adapter accepts;\nasking for anything else must raise ``UnsupportedCapability``.  The\nvalidators enforce hardware honesty (for example, a tow hook without a\npayload release is rejected).",
+  "properties": {
+    "camera": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CameraSpec"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "energy": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnergySpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "has_baro": {
+      "title": "Has Baro",
+      "type": "boolean"
+    },
+    "has_gps": {
+      "title": "Has Gps",
+      "type": "boolean"
+    },
+    "has_imu": {
+      "title": "Has Imu",
+      "type": "boolean"
+    },
+    "has_optical_flow": {
+      "title": "Has Optical Flow",
+      "type": "boolean"
+    },
+    "has_payload_drop": {
+      "default": false,
+      "title": "Has Payload Drop",
+      "type": "boolean"
+    },
+    "has_tof": {
+      "title": "Has Tof",
+      "type": "boolean"
+    },
+    "has_tow_hook": {
+      "default": false,
+      "title": "Has Tow Hook",
+      "type": "boolean"
+    },
+    "max_speed_ms": {
+      "exclusiveMinimum": 0.0,
+      "title": "Max Speed Ms",
+      "type": "number"
+    },
+    "position_source": {
+      "$ref": "#/$defs/PositionSource"
+    },
+    "supports": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Supports",
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "position_source",
+    "has_gps",
+    "has_baro",
+    "has_optical_flow",
+    "has_tof",
+    "has_imu",
+    "camera",
+    "supports",
+    "max_speed_ms"
+  ],
+  "title": "Capabilities",
+  "type": "object"
+}

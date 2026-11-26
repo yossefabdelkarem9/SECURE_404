@@ -1,0 +1,40 @@
+# Capability profile: px4_x500_v1
+# Full GPS platform for the field profile (PX4 + MAVSDK). Not used by
+# Sim-Lite; kept here so the registry is ready for the mavlink adapter.
+position_source: gps
+has_gps: true
+has_baro: true
+has_optical_flow: false
+has_tof: false
+has_imu: true
+camera:
+  width: 1280
+  height: 720
+  fps: 30.0
+  hfov_deg: 78.0
+  tilt_down_deg: 60.0
+  intrinsics_file: config/cam_px4_x500.yaml
+has_payload_drop: true
+has_tow_hook: true
+supports:
+  - takeoff
+  - goto_local
+  - velocity_body
+  - attitude_target
+  - rtl
+  - land
+  - kill
+  - release_payload
+  - start_tow
+  - stop_tow
+max_speed_ms: 15.0
+energy:
+  e_cap_wh: 220.0
+  soh: 1.0
+  p_hover_w: 420.0
+  p_cruise_w: 480.0
+  v_cruise_ms: 12.0
+  mass_empty_kg: 2.2
+  mass_payload_kg: 0.5
+  thrust_max_n: 55.0
+  eta_prop: 0.62

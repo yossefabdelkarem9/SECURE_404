@@ -1,0 +1,68 @@
+# System settings (spec §2.1) — one file switches profile, LLM, perception
+# and safety limits. No code changes between sim_lite / sim_full / hil_indoor
+# / field (acceptance criterion D5).
+profile: sim_lite              # sim_lite | sim_full | hil_indoor | field
+autonomy_level: L1             # L0 | L1 | L2
+
+# Deterministic plan template numbers (spec §7.14).  The LLM never supplies
+# any of these; PlanCompiler reads them from here.
+planning:
+  min_alt_m: 10.0
+  max_alt_m: 60.0
+  coverage_altitude_m: 25.0
+  coverage_overlap: 0.2
+  coverage_speed_ms: 5.0
+  min_scouts: 1
+  max_scouts: 3
+  max_area_m2: 250000.0
+  drop_alt_m: 3.0
+  hold_s: 30.0
+  approval_level: L1
+  geofence_name: default
+  system_area_m: 20.0
+  orbit_radius_fraction: 0.8
+
+bus:
+  backend: inproc              # inproc | mqtt
+
+clock:
+  mode: sim                    # sim | real
+  time_scale: 5.0
+
+llm:
+  provider: ollama             # ollama | cloud | mock
+  policy: local_first_cloud_fallback   # local_only | cloud_only | local_first_cloud_fallback
+  temperature: 0
+  max_retries: 2
+  ollama:
+    host: 'http://localhost:11434'
+    model: 'qwen2.5:3b-instruct'
+    num_ctx: 4096
+  cloud:
+    provider: gemini
+    model: '<choose one available to your account>'
+    api_key_env: GEMINI_API_KEY
+
+perception:
+  source: ground_truth_fov     # ground_truth_fov | video_replay | live_camera
+  detector:
+    name: yolo
+    weights: models/aerial_sar_n.pt
+    imgsz: 480
+    frame_stride: 2
+  tracker: botsort
+  confirm:
+    n: 5
+    m: 8
+    min_conf: 0.8
+    max_sigma_m: 3.0
+
+safety:
+  geofence: config/geofence.yaml
+  link_hold_s: 2
+  link_rtl_s: 10
+  batt_reserve_pct: 20
+
+storage:
+  dir: storage
+  telemetry_hz_stored: 5

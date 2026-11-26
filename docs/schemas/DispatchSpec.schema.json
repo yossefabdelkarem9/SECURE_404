@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "ApprovalRequirement": {
+      "description": "Whether an incident action requires explicit commander approval.",
+      "enum": [
+        "REQUIRED",
+        "NOT_REQUIRED"
+      ],
+      "title": "ApprovalRequirement",
+      "type": "string"
+    },
+    "DroneRole": {
+      "description": "Roles a fleet member can fill.",
+      "enum": [
+        "ROLE_SCOUT",
+        "ROLE_RESCUE",
+        "ROLE_SCOUT_INDOOR"
+      ],
+      "title": "DroneRole",
+      "type": "string"
+    },
+    "RescueStep": {
+      "description": "Closed, ordered vocabulary for an irreversible rescue sequence.",
+      "enum": [
+        "FLY_TO_TARGET",
+        "DROP_FLOTATION",
+        "TOW_TO_SHORE",
+        "RELEASE_LINE"
+      ],
+      "title": "RescueStep",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Rescue dispatch recipe for one incident rule.",
+  "properties": {
+    "approval": {
+      "$ref": "#/$defs/ApprovalRequirement"
+    },
+    "drop_alt_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Drop Alt M",
+      "type": "number"
+    },
+    "required_role": {
+      "$ref": "#/$defs/DroneRole"
+    },
+    "sequence": {
+      "items": {
+        "$ref": "#/$defs/RescueStep"
+      },
+      "minItems": 1,
+      "title": "Sequence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "required_role",
+    "sequence",
+    "drop_alt_m",
+    "approval"
+  ],
+  "title": "DispatchSpec",
+  "type": "object"
+}

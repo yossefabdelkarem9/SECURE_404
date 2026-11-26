@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "Vec3": {
+      "additionalProperties": false,
+      "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+      "properties": {
+        "e": {
+          "title": "E",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e",
+        "n",
+        "u"
+      ],
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A geolocated, tracked target after fusion across frames/drones.\n\n``sigma_m`` is the 95% horizontal uncertainty radius and ``vel_enu``\ncarries the swimmer drift estimate used by the rescue feasibility\ncalculations.",
+  "properties": {
+    "cls": {
+      "minLength": 1,
+      "title": "Cls",
+      "type": "string"
+    },
+    "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+    },
+    "hits": {
+      "minimum": 0,
+      "title": "Hits",
+      "type": "integer"
+    },
+    "last_seen": {
+      "minimum": 0.0,
+      "title": "Last Seen",
+      "type": "number"
+    },
+    "pos_enu": {
+      "$ref": "#/$defs/Vec3"
+    },
+    "reporters": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Reporters",
+      "type": "array"
+    },
+    "sigma_m": {
+      "minimum": 0.0,
+      "title": "Sigma M",
+      "type": "number"
+    },
+    "snapshot_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Snapshot Path"
+    },
+    "target_id": {
+      "minLength": 1,
+      "title": "Target Id",
+      "type": "string"
+    },
+    "vel_enu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "window": {
+      "minimum": 1,
+      "title": "Window",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "target_id",
+    "cls",
+    "pos_enu",
+    "vel_enu",
+    "sigma_m",
+    "hits",
+    "window",
+    "confirmed",
+    "last_seen",
+    "reporters"
+  ],
+  "title": "TargetEstimate",
+  "type": "object"
+}

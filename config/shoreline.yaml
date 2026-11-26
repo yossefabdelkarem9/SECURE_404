@@ -1,0 +1,23 @@
+# Shoreline geometry and land access points (spec §6.4 / §7.8).
+# `points_enu` is the coastline polyline (sea side = `water_side`).
+# Rescue dispatch only targets access points with `access: true`; a point
+# marked false is kept for honesty (cliffs, protected dunes, ...).
+shoreline:
+  water_side: east
+  points_enu:
+    - [0.0, 120.0]
+    - [150.0, 150.0]
+    - [320.0, 190.0]
+    - [480.0, 230.0]
+    - [600.0, 260.0]
+  access_points:
+    - id: ACCESS_ALPHA
+      enu: [60.0, 130.0]
+      access: true
+    - id: ACCESS_BRAVO
+      enu: [300.0, 195.0]
+      access: true
+    - id: ACCESS_CHARLIE
+      enu: [520.0, 240.0]
+      access: false
+      note: Rocky cliff, no vehicle access.

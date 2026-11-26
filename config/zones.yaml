@@ -1,0 +1,18 @@
+# Gazetteer: search areas as local ENU polygons (spec §7.14).
+# The LLM only ever names a zone; PlanCompiler resolves the name here.
+zones:
+  EAST_COAST_A:
+    description: Eastern beach and near-shore water, primary SAR sector.
+    polygon_enu:
+      - [0.0, 0.0]
+      - [600.0, 0.0]
+      - [600.0, 400.0]
+      - [0.0, 400.0]
+
+  HARBOR_NORTH:
+    description: Northern harbour basin.
+    polygon_enu:
+      - [600.0, 0.0]
+      - [900.0, 0.0]
+      - [900.0, 250.0]
+      - [600.0, 250.0]

@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "description": "Geometric camera description used by geolocation and coverage planning.",
+  "properties": {
+    "fps": {
+      "exclusiveMinimum": 0.0,
+      "title": "Fps",
+      "type": "number"
+    },
+    "height": {
+      "exclusiveMinimum": 0,
+      "title": "Height",
+      "type": "integer"
+    },
+    "hfov_deg": {
+      "exclusiveMaximum": 180.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Hfov Deg",
+      "type": "number"
+    },
+    "intrinsics_file": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Intrinsics File"
+    },
+    "tilt_down_deg": {
+      "maximum": 90.0,
+      "minimum": 0.0,
+      "title": "Tilt Down Deg",
+      "type": "number"
+    },
+    "width": {
+      "exclusiveMinimum": 0,
+      "title": "Width",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "width",
+    "height",
+    "fps",
+    "hfov_deg",
+    "tilt_down_deg"
+  ],
+  "title": "CameraSpec",
+  "type": "object"
+}

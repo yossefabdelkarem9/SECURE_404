@@ -1,0 +1,114 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aegis-swarm-c2"
+version = "0.1.0"
+description = "AEGIS Swarm C2 — civil ISR/SAR mission control for heterogeneous drone fleets"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "AEGIS" }]
+dependencies = [
+    "pydantic>=2.0",
+    "fastapi",
+    "uvicorn",
+    "aiosqlite",
+    "numpy",
+    "scipy",
+    "shapely",
+    "pymap3d",
+    "opencv-python",
+    "jinja2",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "hypothesis",
+    "ruff",
+    "mypy",
+    "types-pyyaml>=6.0.12.20261122",
+]
+
+[tool.uv]
+package = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aegis"]
+
+# ---------------------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["storage"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "A",   # flake8-builtins
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "TID", # flake8-tidy-imports (banned-api)
+    "RUF", # ruff-specific rules
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+# Determinism guard (AGENTS.md constraint #2, spec §7.1):
+# time.time(), datetime.now() and asyncio.sleep() are forbidden everywhere
+# except the single Clock implementation in src/aegis/core/clock.py.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.time" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of time.time()." }
+"time.time_ns" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of time.time_ns()." }
+"time.monotonic" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of time.monotonic()." }
+"time.monotonic_ns" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of time.monotonic_ns()." }
+"datetime.datetime.now" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of datetime.now()." }
+"datetime.datetime.utcnow" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of datetime.utcnow()." }
+"datetime.datetime.today" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of datetime.today()." }
+"asyncio.sleep" = { msg = "Forbidden: inject and use Clock (src/aegis/core/clock.py) instead of asyncio.sleep()." }
+
+[tool.ruff.lint.per-file-ignores]
+# The only place allowed to touch raw wall-clock time / real sleeping.
+"src/aegis/core/clock.py" = ["TID251"]
+# Arabic prompts, docstrings and comments are intentional: RUF001/2/3 would
+# flag every alef/heh/digit as "ambiguous" Latin look-alike.
+"src/aegis/cognitive/*.py" = ["RUF001", "RUF002", "RUF003"]
+
+# ---------------------------------------------------------------------------
+# Mypy (strict)
+# ---------------------------------------------------------------------------
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src"]
+plugins = ["pydantic.mypy"]
+show_error_codes = true
+pretty = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["cv2.*", "scipy.*", "shapely.*", "pymap3d.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"

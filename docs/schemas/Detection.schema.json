@@ -1,0 +1,84 @@
+{
+  "additionalProperties": false,
+  "description": "A raw detector output in image pixels (decision D-11).\n\nThe simulator and every detector emit pixels, never world coordinates;\ngeolocation is the exclusive responsibility of the perception layer.",
+  "properties": {
+    "bbox_xyxy": {
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Bbox Xyxy",
+      "type": "array"
+    },
+    "cls": {
+      "minLength": 1,
+      "title": "Cls",
+      "type": "string"
+    },
+    "conf": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Conf",
+      "type": "number"
+    },
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "frame_ts": {
+      "minimum": 0.0,
+      "title": "Frame Ts",
+      "type": "number"
+    },
+    "track_id": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Track Id"
+    },
+    "uv": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Uv",
+      "type": "array"
+    }
+  },
+  "required": [
+    "drone_id",
+    "frame_ts",
+    "cls",
+    "conf",
+    "bbox_xyxy",
+    "uv"
+  ],
+  "title": "Detection",
+  "type": "object"
+}

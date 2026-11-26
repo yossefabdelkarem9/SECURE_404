@@ -1,0 +1,408 @@
+{
+  "$defs": {
+    "ActionType": {
+      "description": "Closed set of plan-step actions.",
+      "enum": [
+        "TAKEOFF",
+        "GOTO",
+        "ORBIT",
+        "GRID_SCAN",
+        "HOVER_AND_TRACK",
+        "RETURN_TO_LAUNCH",
+        "LAND",
+        "HOLD",
+        "PREFLIGHT_BENCH",
+        "TETHERED_HOVER",
+        "VISUAL_YAW_SEARCH",
+        "VISUAL_CENTERING",
+        "CAPTURE_EVENT"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "ApprovalLevel": {
+      "description": "Autonomy level attached to a plan.",
+      "enum": [
+        "L0",
+        "L1",
+        "L2"
+      ],
+      "title": "ApprovalLevel",
+      "type": "string"
+    },
+    "ApprovalRequirement": {
+      "description": "Whether an incident action requires explicit commander approval.",
+      "enum": [
+        "REQUIRED",
+        "NOT_REQUIRED"
+      ],
+      "title": "ApprovalRequirement",
+      "type": "string"
+    },
+    "ConfirmPolicy": {
+      "additionalProperties": false,
+      "description": "N-of-M confirmation policy for a target class.",
+      "properties": {
+        "max_sigma_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Max Sigma M",
+          "type": "number"
+        },
+        "min_conf": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Conf",
+          "type": "number"
+        },
+        "n_of_m": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "N Of M",
+          "type": "array"
+        }
+      },
+      "required": [
+        "min_conf",
+        "n_of_m",
+        "max_sigma_m"
+      ],
+      "title": "ConfirmPolicy",
+      "type": "object"
+    },
+    "CoverageSpec": {
+      "additionalProperties": false,
+      "description": "Coverage parameters consumed by ``CoveragePlanner``.",
+      "properties": {
+        "altitude_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Altitude M",
+          "type": "number"
+        },
+        "max_scouts": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Max Scouts",
+          "type": "integer"
+        },
+        "min_scouts": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Min Scouts",
+          "type": "integer"
+        },
+        "overlap": {
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "title": "Overlap",
+          "type": "number"
+        },
+        "speed_ms": {
+          "exclusiveMinimum": 0.0,
+          "title": "Speed Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "altitude_m",
+        "overlap",
+        "speed_ms"
+      ],
+      "title": "CoverageSpec",
+      "type": "object"
+    },
+    "DispatchSpec": {
+      "additionalProperties": false,
+      "description": "Rescue dispatch recipe for one incident rule.",
+      "properties": {
+        "approval": {
+          "$ref": "#/$defs/ApprovalRequirement"
+        },
+        "drop_alt_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Drop Alt M",
+          "type": "number"
+        },
+        "required_role": {
+          "$ref": "#/$defs/DroneRole"
+        },
+        "sequence": {
+          "items": {
+            "$ref": "#/$defs/RescueStep"
+          },
+          "minItems": 1,
+          "title": "Sequence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "required_role",
+        "sequence",
+        "drop_alt_m",
+        "approval"
+      ],
+      "title": "DispatchSpec",
+      "type": "object"
+    },
+    "DroneRole": {
+      "description": "Roles a fleet member can fill.",
+      "enum": [
+        "ROLE_SCOUT",
+        "ROLE_RESCUE",
+        "ROLE_SCOUT_INDOOR"
+      ],
+      "title": "DroneRole",
+      "type": "string"
+    },
+    "IncidentRule": {
+      "additionalProperties": false,
+      "description": "Maps a confirmed target class to scout behaviour and rescue dispatch.",
+      "properties": {
+        "confirm": {
+          "$ref": "#/$defs/ConfirmPolicy"
+        },
+        "dispatch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DispatchSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "notify": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Notify",
+          "type": "array"
+        },
+        "scout_action": {
+          "$ref": "#/$defs/ScoutAction"
+        },
+        "target_class": {
+          "$ref": "#/$defs/TargetClass"
+        }
+      },
+      "required": [
+        "id",
+        "target_class",
+        "confirm",
+        "scout_action"
+      ],
+      "title": "IncidentRule",
+      "type": "object"
+    },
+    "MissionType": {
+      "description": "Closed set of executable mission types.",
+      "enum": [
+        "ISR_AND_SAR",
+        "AREA_SEARCH",
+        "PERIMETER_RECON",
+        "SAR",
+        "PATROL",
+        "STATUS_QUERY",
+        "ABORT"
+      ],
+      "title": "MissionType",
+      "type": "string"
+    },
+    "PlanArea": {
+      "additionalProperties": false,
+      "description": "Zone resolved from the gazetteer plus its ENU polygon.\n\n``polygon_enu`` is produced by ``PlanCompiler`` from ``zones.yaml`` (or a\ncommander-drawn polygon), never by the LLM.",
+      "properties": {
+        "polygon_enu": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 3,
+          "title": "Polygon Enu",
+          "type": "array"
+        },
+        "zone_id": {
+          "minLength": 1,
+          "title": "Zone Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "zone_id",
+        "polygon_enu"
+      ],
+      "title": "PlanArea",
+      "type": "object"
+    },
+    "PlanConstraints": {
+      "additionalProperties": false,
+      "description": "Hard limits the plan must respect.",
+      "properties": {
+        "approval_level": {
+          "$ref": "#/$defs/ApprovalLevel"
+        },
+        "geofence": {
+          "minLength": 1,
+          "title": "Geofence",
+          "type": "string"
+        },
+        "max_alt_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Max Alt M",
+          "type": "number"
+        },
+        "min_alt_m": {
+          "minimum": 0.0,
+          "title": "Min Alt M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "min_alt_m",
+        "max_alt_m",
+        "geofence",
+        "approval_level"
+      ],
+      "title": "PlanConstraints",
+      "type": "object"
+    },
+    "PlanStep": {
+      "additionalProperties": false,
+      "description": "One executable step. ``params`` are action-specific and validated later.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "id": {
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "action"
+      ],
+      "title": "PlanStep",
+      "type": "object"
+    },
+    "RescueStep": {
+      "description": "Closed, ordered vocabulary for an irreversible rescue sequence.",
+      "enum": [
+        "FLY_TO_TARGET",
+        "DROP_FLOTATION",
+        "TOW_TO_SHORE",
+        "RELEASE_LINE"
+      ],
+      "title": "RescueStep",
+      "type": "string"
+    },
+    "ScoutAction": {
+      "description": "What the confirming scout does while a rescue is dispatched.",
+      "enum": [
+        "HOVER_AND_TRACK",
+        "ORBIT",
+        "ALERT_ONLY"
+      ],
+      "title": "ScoutAction",
+      "type": "string"
+    },
+    "TargetClass": {
+      "description": "Closed set of civilian target classes.",
+      "enum": [
+        "drowning_person",
+        "person",
+        "vehicle",
+        "boat",
+        "building"
+      ],
+      "title": "TargetClass",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Deterministically compiled, validated mission plan.\n\n``steps`` is capped at 20 entries (validator V-10).  Step ids and incident\nrule ids must be unique; ordering constraints (takeoff first, RTL last)\nare enforced by ``PlanValidator``, not by this structural contract.",
+  "properties": {
+    "area": {
+      "$ref": "#/$defs/PlanArea"
+    },
+    "command_raw": {
+      "minLength": 1,
+      "title": "Command Raw",
+      "type": "string"
+    },
+    "constraints": {
+      "$ref": "#/$defs/PlanConstraints"
+    },
+    "coverage": {
+      "$ref": "#/$defs/CoverageSpec"
+    },
+    "incident_rules": {
+      "items": {
+        "$ref": "#/$defs/IncidentRule"
+      },
+      "title": "Incident Rules",
+      "type": "array"
+    },
+    "mission_id": {
+      "minLength": 1,
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "mission_type": {
+      "$ref": "#/$defs/MissionType"
+    },
+    "schema_version": {
+      "default": "3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/PlanStep"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mission_id",
+    "command_raw",
+    "mission_type",
+    "area",
+    "constraints",
+    "coverage",
+    "steps"
+  ],
+  "title": "MissionPlan",
+  "type": "object"
+}

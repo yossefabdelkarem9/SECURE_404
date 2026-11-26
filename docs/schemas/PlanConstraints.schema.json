@@ -1,0 +1,44 @@
+{
+  "$defs": {
+    "ApprovalLevel": {
+      "description": "Autonomy level attached to a plan.",
+      "enum": [
+        "L0",
+        "L1",
+        "L2"
+      ],
+      "title": "ApprovalLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Hard limits the plan must respect.",
+  "properties": {
+    "approval_level": {
+      "$ref": "#/$defs/ApprovalLevel"
+    },
+    "geofence": {
+      "minLength": 1,
+      "title": "Geofence",
+      "type": "string"
+    },
+    "max_alt_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Max Alt M",
+      "type": "number"
+    },
+    "min_alt_m": {
+      "minimum": 0.0,
+      "title": "Min Alt M",
+      "type": "number"
+    }
+  },
+  "required": [
+    "min_alt_m",
+    "max_alt_m",
+    "geofence",
+    "approval_level"
+  ],
+  "title": "PlanConstraints",
+  "type": "object"
+}

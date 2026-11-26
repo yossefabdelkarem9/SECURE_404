@@ -1,0 +1,37 @@
+# Capability profile: esp32_indoor_v1
+# Indoor testbed: ESP32 + MPU6050 + 720 coreless motors + ESP32-CAM.
+# Honest limits (spec §7.9): no GPS, no barometer, no ToF, no optical flow.
+# Height is held by the human pilot through thrust; the system commands
+# attitude/yaw only.
+position_source: none
+has_gps: false
+has_baro: false
+has_optical_flow: false
+has_tof: false
+has_imu: true
+camera:
+  width: 640
+  height: 480
+  fps: 15.0
+  hfov_deg: 65.0
+  tilt_down_deg: 0.0
+  intrinsics_file: config/cam_esp32.yaml
+has_payload_drop: false
+has_tow_hook: false
+supports:
+  - attitude_target
+  - kill
+  - rtl_descend
+  - telemetry_attitude
+  - mjpeg_video
+max_speed_ms: 0.5
+energy:
+  e_cap_wh: 3.0
+  soh: 1.0
+  p_hover_w: 20.0
+  p_cruise_w: 24.0
+  v_cruise_ms: 0.5
+  mass_empty_kg: 0.06
+  mass_payload_kg: 0.0
+  thrust_max_n: 1.2
+  eta_prop: 0.6

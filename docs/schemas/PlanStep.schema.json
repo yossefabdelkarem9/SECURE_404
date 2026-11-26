@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "ActionType": {
+      "description": "Closed set of plan-step actions.",
+      "enum": [
+        "TAKEOFF",
+        "GOTO",
+        "ORBIT",
+        "GRID_SCAN",
+        "HOVER_AND_TRACK",
+        "RETURN_TO_LAUNCH",
+        "LAND",
+        "HOLD",
+        "PREFLIGHT_BENCH",
+        "TETHERED_HOVER",
+        "VISUAL_YAW_SEARCH",
+        "VISUAL_CENTERING",
+        "CAPTURE_EVENT"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One executable step. ``params`` are action-specific and validated later.",
+  "properties": {
+    "action": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "id": {
+      "minimum": 1,
+      "title": "Id",
+      "type": "integer"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    }
+  },
+  "required": [
+    "id",
+    "action"
+  ],
+  "title": "PlanStep",
+  "type": "object"
+}

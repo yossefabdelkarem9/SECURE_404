@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "description": "N-of-M confirmation policy for a target class.",
+  "properties": {
+    "max_sigma_m": {
+      "exclusiveMinimum": 0.0,
+      "title": "Max Sigma M",
+      "type": "number"
+    },
+    "min_conf": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Min Conf",
+      "type": "number"
+    },
+    "n_of_m": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "title": "N Of M",
+      "type": "array"
+    }
+  },
+  "required": [
+    "min_conf",
+    "n_of_m",
+    "max_sigma_m"
+  ],
+  "title": "ConfirmPolicy",
+  "type": "object"
+}

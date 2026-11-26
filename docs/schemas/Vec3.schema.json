@@ -1,0 +1,25 @@
+{
+  "additionalProperties": false,
+  "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+  "properties": {
+    "e": {
+      "title": "E",
+      "type": "number"
+    },
+    "n": {
+      "title": "N",
+      "type": "number"
+    },
+    "u": {
+      "title": "U",
+      "type": "number"
+    }
+  },
+  "required": [
+    "e",
+    "n",
+    "u"
+  ],
+  "title": "Vec3",
+  "type": "object"
+}

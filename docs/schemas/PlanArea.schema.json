@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "Zone resolved from the gazetteer plus its ENU polygon.\n\n``polygon_enu`` is produced by ``PlanCompiler`` from ``zones.yaml`` (or a\ncommander-drawn polygon), never by the LLM.",
+  "properties": {
+    "polygon_enu": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "minItems": 3,
+      "title": "Polygon Enu",
+      "type": "array"
+    },
+    "zone_id": {
+      "minLength": 1,
+      "title": "Zone Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "zone_id",
+    "polygon_enu"
+  ],
+  "title": "PlanArea",
+  "type": "object"
+}

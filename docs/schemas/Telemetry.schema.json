@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "Vec3": {
+      "additionalProperties": false,
+      "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+      "properties": {
+        "e": {
+          "title": "E",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e",
+        "n",
+        "u"
+      ],
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One telemetry sample for one drone.\n\n``pos_enu`` and ``vel_enu`` are ``None`` when the platform has no\nposition source (for example the indoor ESP32).  ``quat_wb`` is the\nbody-to-world rotation as ``(x, y, z, w)`` in the ENU/FLU convention.",
+  "properties": {
+    "battery_pct": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Battery Pct"
+    },
+    "battery_v": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Battery V"
+    },
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "health": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Health",
+      "type": "object"
+    },
+    "link_rssi": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Link Rssi"
+    },
+    "pos_enu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "quat_wb": {
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Quat Wb",
+      "type": "array"
+    },
+    "state": {
+      "minLength": 1,
+      "title": "State",
+      "type": "string"
+    },
+    "ts_mono": {
+      "minimum": 0.0,
+      "title": "Ts Mono",
+      "type": "number"
+    },
+    "vel_enu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "drone_id",
+    "ts_mono",
+    "pos_enu",
+    "vel_enu",
+    "quat_wb",
+    "state",
+    "health"
+  ],
+  "title": "Telemetry",
+  "type": "object"
+}

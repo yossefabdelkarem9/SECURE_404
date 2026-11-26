@@ -1,0 +1,66 @@
+{
+  "additionalProperties": false,
+  "description": "Battery, power and thrust parameters for the energy model.\n\nValues are initial estimates until measured on the real platform; the\nfields are kept explicit so measurements can replace them without code\nchanges.",
+  "properties": {
+    "e_cap_wh": {
+      "exclusiveMinimum": 0.0,
+      "title": "E Cap Wh",
+      "type": "number"
+    },
+    "eta_prop": {
+      "default": 0.6,
+      "exclusiveMinimum": 0.0,
+      "maximum": 1.0,
+      "title": "Eta Prop",
+      "type": "number"
+    },
+    "mass_empty_kg": {
+      "exclusiveMinimum": 0.0,
+      "title": "Mass Empty Kg",
+      "type": "number"
+    },
+    "mass_payload_kg": {
+      "default": 0.0,
+      "minimum": 0.0,
+      "title": "Mass Payload Kg",
+      "type": "number"
+    },
+    "p_cruise_w": {
+      "exclusiveMinimum": 0.0,
+      "title": "P Cruise W",
+      "type": "number"
+    },
+    "p_hover_w": {
+      "exclusiveMinimum": 0.0,
+      "title": "P Hover W",
+      "type": "number"
+    },
+    "soh": {
+      "default": 1.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Soh",
+      "type": "number"
+    },
+    "thrust_max_n": {
+      "exclusiveMinimum": 0.0,
+      "title": "Thrust Max N",
+      "type": "number"
+    },
+    "v_cruise_ms": {
+      "exclusiveMinimum": 0.0,
+      "title": "V Cruise Ms",
+      "type": "number"
+    }
+  },
+  "required": [
+    "e_cap_wh",
+    "p_hover_w",
+    "p_cruise_w",
+    "v_cruise_ms",
+    "mass_empty_kg",
+    "thrust_max_n"
+  ],
+  "title": "EnergySpec",
+  "type": "object"
+}

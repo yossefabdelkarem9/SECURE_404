@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "AreaKind": {
+      "description": "How the operator referred to the search area.",
+      "enum": [
+        "named_zone",
+        "drawn",
+        "unspecified"
+      ],
+      "title": "AreaKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Reference to an area by name from the gazetteer, never by coordinates.",
+  "properties": {
+    "kind": {
+      "$ref": "#/$defs/AreaKind"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "AreaRef",
+  "type": "object"
+}

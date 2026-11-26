@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "AreaKind": {
+      "description": "How the operator referred to the search area.",
+      "enum": [
+        "named_zone",
+        "drawn",
+        "unspecified"
+      ],
+      "title": "AreaKind",
+      "type": "string"
+    },
+    "AreaRef": {
+      "additionalProperties": false,
+      "description": "Reference to an area by name from the gazetteer, never by coordinates.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/AreaKind"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "AreaRef",
+      "type": "object"
+    },
+    "IntentType": {
+      "description": "High-level mission intent recognised from the operator command.",
+      "enum": [
+        "AREA_SEARCH",
+        "PERIMETER_RECON",
+        "SAR",
+        "PATROL",
+        "STATUS_QUERY",
+        "ABORT"
+      ],
+      "title": "IntentType",
+      "type": "string"
+    },
+    "OnDetection": {
+      "description": "Reaction requested by the operator when a target is confirmed.",
+      "enum": [
+        "ALERT_ONLY",
+        "TRACK",
+        "DISPATCH_RESCUE"
+      ],
+      "title": "OnDetection",
+      "type": "string"
+    },
+    "TargetClass": {
+      "description": "Closed set of civilian target classes.",
+      "enum": [
+        "drowning_person",
+        "person",
+        "vehicle",
+        "boat",
+        "building"
+      ],
+      "title": "TargetClass",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Small, coordinate-free intent produced by the LLM provider.\n\n``clarification`` is set when the command is incomplete; the UI then asks\nthe commander instead of guessing an area.",
+  "properties": {
+    "area": {
+      "$ref": "#/$defs/AreaRef"
+    },
+    "clarification": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification"
+    },
+    "intent": {
+      "$ref": "#/$defs/IntentType"
+    },
+    "on_detection": {
+      "$ref": "#/$defs/OnDetection",
+      "default": "ALERT_ONLY"
+    },
+    "targets": {
+      "items": {
+        "$ref": "#/$defs/TargetClass"
+      },
+      "title": "Targets",
+      "type": "array"
+    },
+    "want_report": {
+      "default": true,
+      "title": "Want Report",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "intent",
+    "area"
+  ],
+  "title": "MissionIntent",
+  "type": "object"
+}

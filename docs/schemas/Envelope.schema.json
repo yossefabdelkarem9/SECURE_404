@@ -1,0 +1,107 @@
+{
+  "$defs": {
+    "EventType": {
+      "description": "Closed catalogue of event types carried by an :class:`Envelope`.\n\nAdding a value is a schema change and requires a version bump.",
+      "enum": [
+        "TELEMETRY",
+        "DRONE_STATE_CHANGED",
+        "DETECTION_RAW",
+        "TARGET_CANDIDATE",
+        "TARGET_CONFIRMED",
+        "TARGET_LOST",
+        "INCIDENT_OPENED",
+        "DISPATCH_PROPOSED",
+        "APPROVAL_REQUESTED",
+        "APPROVAL_GRANTED",
+        "APPROVAL_DENIED",
+        "COMMAND_SENT",
+        "COMMAND_ACKED",
+        "SAFETY_VETO",
+        "SAFETY_ACTION",
+        "MISSION_STATE_CHANGED",
+        "COVERAGE_PROGRESS",
+        "REPORT_READY",
+        "DISPATCH_GROUND_TEAM"
+      ],
+      "title": "EventType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Common metadata wrapper for every event on the bus and in the store.\n\n``event_id`` is a UUIDv7 (time-ordered), ``seq`` is monotonic per\n``source``, and ``correlation_id`` links a command to its ack and to any\nresulting incident.  ``payload`` stays a JSON object at this layer; the\nconcrete payload models are introduced by the producing layer.",
+  "properties": {
+    "correlation_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Correlation Id"
+    },
+    "event_id": {
+      "title": "Event Id",
+      "type": "string"
+    },
+    "mission_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mission Id"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "3.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seq": {
+      "minimum": 0,
+      "title": "Seq",
+      "type": "integer"
+    },
+    "source": {
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "ts_mono": {
+      "minimum": 0.0,
+      "title": "Ts Mono",
+      "type": "number"
+    },
+    "ts_utc": {
+      "title": "Ts Utc",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/EventType"
+    }
+  },
+  "required": [
+    "event_id",
+    "seq",
+    "ts_utc",
+    "ts_mono",
+    "source",
+    "type",
+    "payload"
+  ],
+  "title": "Envelope",
+  "type": "object"
+}

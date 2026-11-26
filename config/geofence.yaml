@@ -1,0 +1,12 @@
+# Hard airspace limits (spec §2.1 safety + §5.6 S-01).
+# The boundary is a closed ENU polygon; any command whose target lies
+# outside it, or above max_alt_m, is vetoed by the safety supervisor.
+geofence:
+  boundary_enu:
+    - [-50.0, -50.0]
+    - [950.0, -50.0]
+    - [950.0, 450.0]
+    - [-50.0, 450.0]
+  min_alt_m: 0.0
+  max_alt_m: 120.0
+  max_distance_from_home_m: 900.0

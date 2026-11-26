@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "AckStatus": {
+      "description": "Outcome of a command sent to an adapter.",
+      "enum": [
+        "OK",
+        "REJECTED",
+        "TIMEOUT"
+      ],
+      "title": "AckStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Acknowledgement for one command, correlated by ``command_id``.",
+  "properties": {
+    "command_id": {
+      "minLength": 1,
+      "title": "Command Id",
+      "type": "string"
+    },
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "status": {
+      "$ref": "#/$defs/AckStatus"
+    },
+    "ts_mono": {
+      "minimum": 0.0,
+      "title": "Ts Mono",
+      "type": "number"
+    }
+  },
+  "required": [
+    "command_id",
+    "drone_id",
+    "status",
+    "ts_mono"
+  ],
+  "title": "Ack",
+  "type": "object"
+}
