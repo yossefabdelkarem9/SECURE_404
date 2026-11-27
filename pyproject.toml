@@ -87,6 +87,8 @@ ban-relative-imports = "parents"
 # Arabic prompts, docstrings and comments are intentional: RUF001/2/3 would
 # flag every alef/heh/digit as "ambiguous" Latin look-alike.
 "src/aegis/cognitive/*.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_plan_validation_and_approval.py" = ["RUF001", "RUF002", "RUF003"]
+"tests/test_intent_eval.py" = ["RUF001", "RUF002", "RUF003"]
 
 # ---------------------------------------------------------------------------
 # Mypy (strict)

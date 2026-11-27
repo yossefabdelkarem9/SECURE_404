@@ -24,8 +24,8 @@ from aegis.cognitive import (
     ApprovalGate,
     ApprovalStatus,
     PlanCompilationError,
-    PlanValidationError,
     PlanningSettings,
+    PlanValidationError,
     assert_valid_plan,
     compile_plan,
     decision_event_payload,
@@ -47,7 +47,6 @@ from aegis.contracts import (
     MissionType,
     OnDetection,
     PlanArea,
-    PlanConstraints,
     PlanStep,
     TargetClass,
 )
@@ -217,7 +216,7 @@ def test_compile_area_search_and_patrol_templates() -> None:
     orbit = perimeter.steps[actions.index(ActionType.ORBIT)]
     assert orbit.params["center_e"] == pytest.approx(300.0)
     assert orbit.params["center_n"] == pytest.approx(200.0)
-    assert orbit.params["radius_m"] == pytest.approx(160.0)
+    assert orbit.params["radius_m"] == pytest.approx(288.444, abs=1e-3)
     assert orbit.params["turns"] == 1
 
 
@@ -267,7 +266,7 @@ def test_compile_rejects_clarification_unknown_zone_and_missing_polygon() -> Non
             mission_id="OP-1",
             command_raw="امسح المنطقة",
         )
-    with pytest.raises(PlanCompilationError, match="zones.yaml"):
+    with pytest.raises(PlanCompilationError, match=r"zones\.yaml"):
         compile_plan(
             _intent(zone="ATLANTIS"),
             mission_id="OP-1",

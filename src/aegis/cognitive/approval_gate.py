@@ -56,6 +56,27 @@ IRREVERSIBLE_ACTIONS: frozenset[str] = frozenset(
 )
 """Rescue steps that cannot be undone and therefore need a signed token."""
 
+_PLAN_TO_HAL: dict[str, str] = {
+    "DROP_FLOTATION": "release_payload",
+    "TOW_TO_SHORE": "start_tow",
+    "RELEASE_LINE": "stop_tow",
+}
+"""Plan rescue steps → HAL command names used by the safety gate (S-06)."""
+
+_HAL_TO_PLAN: dict[str, str] = {hal: plan for plan, hal in _PLAN_TO_HAL.items()}
+
+
+def _plan_action(action: str) -> str:
+    """Return the plan-step spelling of ``action`` (idempotent)."""
+    normalized = action.strip().upper()
+    return _HAL_TO_PLAN.get(normalized, normalized)
+
+
+def _hal_action(action: str) -> str:
+    """Return the HAL command spelling of ``action`` (idempotent)."""
+    return _PLAN_TO_HAL.get(_plan_action(action), action.strip().lower())
+
+
 DEFAULT_SECRET = "aegis-dev-secret-change-in-production"
 
 
@@ -291,11 +312,11 @@ class ApprovalGate:
     @staticmethod
     def is_irreversible(action: str) -> bool:
         """Whether ``action`` needs a signed token."""
-        return action.strip().upper() in IRREVERSIBLE_ACTIONS
+        return _plan_action(action) in IRREVERSIBLE_ACTIONS
 
     def plan_allows(self, action: str) -> bool:
         """Whether the approved plan already lists ``action`` in a dispatch."""
-        wanted = action.strip().upper()
+        wanted = _plan_action(action)
         return any(
             step.value == wanted
             for rule in self.plan.incident_rules
@@ -339,8 +360,8 @@ class ApprovalGate:
         """
         if not command_id or not drone_id:
             raise ApprovalError("command_id and drone_id must be non-empty")
-        normalized = action.strip().upper()
-        if not normalized:
+        plan_action = _plan_action(action)
+        if not plan_action:
             raise ApprovalError("action must be non-empty")
 
         existing = self._by_command.get(command_id)
@@ -369,7 +390,7 @@ class ApprovalGate:
                 reason="awaiting commander approval",
             )
 
-        if normalized not in IRREVERSIBLE_ACTIONS:
+        if plan_action not in IRREVERSIBLE_ACTIONS:
             return ApprovalOutcome(
                 granted=True,
                 requires_approval=False,
@@ -381,7 +402,7 @@ class ApprovalGate:
         request = self._new_request(
             command_id=command_id,
             drone_id=drone_id,
-            action=normalized,
+            action=plan_action,
             target_enu=target_enu,
         )
         if self.level is ApprovalLevel.L0:
@@ -396,7 +417,7 @@ class ApprovalGate:
                 token=None,
                 reason=request.reason,
             )
-        if self.level is ApprovalLevel.L2 and self.plan_allows(normalized):
+        if self.level is ApprovalLevel.L2 and self.plan_allows(plan_action):
             self._grant(request, operator="AUTONOMY_L2", status=ApprovalStatus.AUTO_APPROVED)
             return ApprovalOutcome(
                 granted=True,
@@ -479,7 +500,7 @@ class ApprovalGate:
         command = FlightCommand(
             command_id=command_id,
             drone_id=drone_id,
-            action=action.strip().upper(),
+            action=_hal_action(action),
             issued_ts_mono=0.0,
             ttl_s=3600.0,
             mission_id=self.plan.mission_id if mission_id is None else mission_id,
@@ -523,7 +544,7 @@ class ApprovalGate:
         request.token = self._tokens.issue(
             command_id=request.command_id,
             drone_id=request.drone_id,
-            action=request.action,
+            action=_hal_action(request.action),
             mission_id=self.plan.mission_id,
             now_mono=now,
         )

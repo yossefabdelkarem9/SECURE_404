@@ -187,6 +187,7 @@ def load_planning_settings(
             "orbit_radius_fraction", defaults.orbit_radius_fraction
         ),
     }
+    data["approval_level"] = ApprovalLevel(str(data["approval_level"]))
     try:
         return PlanningSettings(**data)
     except (TypeError, ValueError) as exc:
