@@ -11,7 +11,7 @@ def test_demo_page_and_state_api() -> None:
     with TestClient(create_demo_app()) as client:
         page = client.get("/demo")
         assert page.status_code == 200
-        assert "AEGIS Operations" in page.text
+        assert "غرفة العمليات" in page.text
 
         state = client.get("/api/demo/state")
         assert state.status_code == 200
@@ -20,6 +20,10 @@ def test_demo_page_and_state_api() -> None:
         assert payload["seed"] == 42
         assert payload["drones"]
         assert payload["victims"]
+        assert payload["mission"]["objective"]
+        assert payload["mission"]["phase"]
+        assert payload["histories"]
+        assert payload["timeline"]
 
 
 def test_demo_scenario_and_controls() -> None:

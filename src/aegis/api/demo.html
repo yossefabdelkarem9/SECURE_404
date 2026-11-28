@@ -3,256 +3,171 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AEGIS Operations — Sim-Lite</title>
+  <title>AEGIS — غرفة العمليات</title>
   <style>
     :root {
-      --navy: #07111f;
-      --panel: #0d1b2a;
-      --panel2: #12243a;
-      --cyan: #58d6c7;
-      --amber: #f6b84a;
-      --red: #ff6b6b;
-      --text: #dce8f4;
-      --muted: #8da4ba;
-      --line: #29435d;
+      --bg:#07111f; --panel:#0d1b2a; --panel2:#11243a; --line:#29435d;
+      --text:#edf5fb; --muted:#91a8bc; --cyan:#58d6c7; --amber:#f6b84a;
+      --red:#ff6b6b; --blue:#70a7ff; --green:#75df9a;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--navy); color: var(--text); font-family: Inter, system-ui, sans-serif; }
-    .shell { min-height: 100vh; display: grid; grid-template-rows: 64px 1fr 32px; }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
-      border-bottom: 1px solid var(--line); background: #091827; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brandmark { width: 36px; height: 36px; border: 2px solid var(--cyan); border-radius: 50%;
-      display: grid; place-items: center; color: var(--cyan); font-weight: 800; }
-    h1 { font-size: 18px; margin: 0; }
-    .sub { color: var(--muted); font-size: 12px; }
-    .status { display: flex; gap: 16px; font-size: 12px; direction: ltr; }
-    .status b { color: var(--cyan); }
-    main { display: grid; grid-template-columns: 260px minmax(420px, 1fr) 310px; min-height: 0; }
-    aside, .right { background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
-    aside { border-right: 0; }
-    .right { border-left: 0; }
-    .panel { padding: 16px; border-bottom: 1px solid var(--line); }
-    .panel-title { color: var(--muted); text-transform: uppercase; letter-spacing: 1.4px; font-size: 11px; margin-bottom: 12px; }
-    select, button { width: 100%; border: 1px solid var(--line); background: var(--panel2); color: var(--text);
-      border-radius: 6px; padding: 9px 10px; margin-bottom: 8px; }
-    button { cursor: pointer; }
-    button:hover { border-color: var(--cyan); }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .controls button { margin: 0; }
-    #map { position: relative; overflow: hidden; direction: ltr; background: #10283a; }
-    canvas { width: 100%; height: 100%; display: block; }
-    .map-label { position: absolute; right: 14px; top: 12px; direction: rtl; background: rgba(7,17,31,.85);
-      border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
-    .map-label b { color: var(--cyan); }
-    .fleet-row, .victim-row { display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid rgba(41,67,93,.55); padding: 9px 0; direction: ltr; font-size: 12px; }
-    .fleet-row:last-child, .victim-row:last-child { border-bottom: 0; }
-    .badge { border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; color: var(--muted); }
-    .badge.search { color: var(--cyan); border-color: var(--cyan); }
-    .badge.track { color: var(--amber); border-color: var(--amber); }
-    footer { display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
-      border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; direction: ltr; }
-    @media (max-width: 1000px) {
-      main { grid-template-columns: 210px 1fr 250px; }
-    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+    .shell{height:100vh;display:grid;grid-template-rows:58px minmax(0,1fr) 160px 26px}
+    header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#091827;border-bottom:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:11px}.mark{width:34px;height:34px;border:1px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-weight:800;box-shadow:0 0 18px rgba(88,214,199,.15)}
+    h1{font-size:16px;margin:0}.subtitle{font-size:11px;color:var(--muted)}
+    .header-status{display:flex;align-items:center;gap:16px;font-family:"SFMono-Regular",Consolas,monospace;font-size:11px;direction:ltr}
+    .header-status b{color:var(--cyan)}.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+    main{min-height:0;display:grid;grid-template-columns:230px minmax(430px,1fr) 300px}
+    aside{background:var(--panel);border-inline:1px solid var(--line);overflow-y:auto}
+    aside.left{border-inline-end:1px solid var(--line);border-inline-start:0}
+    aside.right{border-inline-start:1px solid var(--line);border-inline-end:0}
+    .panel{padding:12px;border-bottom:1px solid var(--line)}
+    .panel-title{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);margin-bottom:9px}
+    select,button{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:5px;padding:8px;margin-bottom:7px}
+    button{cursor:pointer}button:hover{border-color:var(--cyan);background:#17304b}.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}.controls button{margin:0}
+    .metric{display:flex;justify-content:space-between;direction:ltr;padding:6px 0;border-bottom:1px solid rgba(41,67,93,.45);font-size:11px}.metric:last-child{border:0}.metric span{color:var(--muted)}.metric b{color:var(--text)}
+    #map{position:relative;min-width:0;overflow:hidden;background:#0d2435;direction:ltr}
+    canvas{display:block;width:100%;height:100%}.map-toolbar{position:absolute;left:12px;top:12px;display:flex;gap:6px}.map-toolbar button{width:36px;height:36px;padding:0;margin:0;font-size:16px}
+    .map-view{position:absolute;right:12px;top:12px;display:flex;gap:6px}.map-view button{width:auto;padding:7px 9px;margin:0;font-size:10px}
+    .map-scale{position:absolute;left:12px;bottom:12px;font-size:10px;color:var(--muted);direction:rtl;background:rgba(7,17,31,.85);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+    .map-coords{position:absolute;right:12px;bottom:12px;font:10px monospace;color:var(--muted);direction:ltr}
+    .progress{height:5px;background:#1a3247;border-radius:99px;overflow:hidden}.progress div{height:100%;background:linear-gradient(90deg,var(--cyan),var(--amber));width:0}
+    .phase{direction:ltr;margin-bottom:8px}.phase-line{display:flex;justify-content:space-between;font-size:11px}.phase-line b{color:var(--cyan)}
+    .fleet-row,.victim-row{direction:ltr;padding:9px 0;border-bottom:1px solid rgba(41,67,93,.5)}.fleet-row:last-child,.victim-row:last-child{border:0}
+    .entity-head{display:flex;align-items:center;justify-content:space-between}.entity-name{font-size:12px;font-weight:700}.status-badge{font-size:9px;border:1px solid var(--line);border-radius:99px;padding:3px 6px;color:var(--muted)}
+    .status-badge.search{color:var(--cyan);border-color:var(--cyan)}.status-badge.track{color:var(--amber);border-color:var(--amber)}.status-badge.link_loss{color:var(--red);border-color:var(--red)}
+    .entity-data{display:grid;grid-template-columns:1fr 1fr;margin-top:6px;font-size:10px;color:var(--muted)}.entity-data b{color:var(--text)}
+    .timeline{display:grid;grid-template-columns:repeat(5,1fr);direction:ltr;margin-top:4px}.timeline-step{position:relative;text-align:center;font-size:9px;color:var(--muted)}.timeline-step:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#31485d;margin:0 auto 5px}.timeline-step.done:before{background:var(--cyan)}.timeline-step.current:before{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+    .bottom{min-height:0;border-top:1px solid var(--line);background:#091827;display:grid;grid-template-columns:280px 1fr 260px}
+    .bottom-panel{border-inline-end:1px solid var(--line);padding:9px 12px;overflow:hidden}.bottom-panel:last-child{border:0}.bottom-title{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:6px}
+    .events{direction:ltr;font-size:10px}.event-row{display:grid;grid-template-columns:48px 70px 1fr;gap:8px;border-top:1px solid rgba(41,67,93,.35);padding:5px 0}.event-row:first-child{border:0}.event-time{color:var(--muted)}.event-level{color:var(--cyan)}.event-level.warning{color:var(--amber)}.event-level.critical{color:var(--red)}
+    .weather{direction:ltr;font-size:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.weather b{display:block;font-size:14px;margin-top:3px}
+    footer{direction:ltr;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:var(--muted);font-size:9px;border-top:1px solid var(--line)}
+    @media(max-width:1050px){main{grid-template-columns:190px minmax(380px,1fr) 250px}.bottom{grid-template-columns:230px 1fr 220px}}
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header>
-      <div class="brand">
-        <div class="brandmark">A</div>
-        <div>
-          <h1>AEGIS // Operations</h1>
-          <div class="sub">SIM-LITE civil search and rescue</div>
-        </div>
-      </div>
-      <div class="status">
-        <div>SIM <b id="clock">00:00</b></div>
-        <div>SEED <b id="seed">—</b></div>
-        <div>STATUS <b id="run-status">LIVE</b></div>
-      </div>
-    </header>
-    <main>
-      <aside>
-        <div class="panel">
-          <div class="panel-title">Scenario</div>
-          <select id="scenario"></select>
-          <div class="controls">
-            <button id="pause">Pause</button>
-            <button id="play">Play</button>
-            <button id="reset">Reset</button>
-            <button id="faster">×2</button>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title">Scenario telemetry</div>
-          <div class="fleet-row"><span>Zone</span><b id="zone">—</b></div>
-          <div class="fleet-row"><span>Wind ENU</span><b id="wind">—</b></div>
-          <div class="fleet-row"><span>Victims</span><b id="victim-count">0</b></div>
-        </div>
-      </aside>
-      <section id="map">
-        <canvas id="canvas"></canvas>
-        <div class="map-label">ENU meters · <b>East / North</b></div>
-      </section>
-      <aside class="right">
-        <div class="panel">
-          <div class="panel-title">Fleet</div>
-          <div id="fleet"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-title">Victims</div>
-          <div id="victims"></div>
-        </div>
-      </aside>
-    </main>
-    <footer>
-      <span>AEGIS SIM-LITE // no hardware values invented</span>
-      <span id="engine">LOCAL ENGINE</span>
-    </footer>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mark">A</div><div><h1>AEGIS // غرفة العمليات</h1><div class="subtitle">Civil ISR &amp; Search / Rescue Operations</div></div></div>
+    <div class="header-status"><div class="live-dot"></div><div>MISSION <b id="mission-code">OP-SIM-001</b></div><div>SIM <b id="clock">00:00</b></div><div>SEED <b id="seed">—</b></div><div><b id="run-status">LIVE</b></div></div>
+  </header>
+  <main>
+    <aside class="left">
+      <div class="panel"><div class="panel-title">Scenario / السيناريو</div><select id="scenario"></select><div class="controls"><button id="pause">■ Pause</button><button id="play">▶ Play</button><button id="reset">↻ Reset</button><button id="faster">×1</button></div></div>
+      <div class="panel"><div class="panel-title">Mission objective</div><div class="metric"><span>OBJECTIVE</span><b id="objective">—</b></div><div class="metric"><span>ZONE</span><b id="zone">—</b></div><div class="metric"><span>PHASE</span><b id="phase">—</b></div></div>
+      <div class="panel"><div class="panel-title">Coverage</div><div class="progress"><div id="coverage-bar"></div></div><div class="metric" style="border:0"><span>COMPLETION</span><b id="coverage">0%</b></div></div>
+      <div class="panel"><div class="panel-title">Environment</div><div class="metric"><span>WIND ENU</span><b id="wind">—</b></div><div class="metric"><span>VICTIMS</span><b id="victim-count">0</b></div><div class="metric"><span>FAULT MODE</span><b id="fault-mode">NONE</b></div></div>
+    </aside>
+    <section id="map">
+      <canvas id="canvas"></canvas>
+      <div class="map-toolbar"><button id="zoom-in" title="تكبير">+</button><button id="zoom-out" title="تصغير">−</button><button id="fit" title="ملاءمة الخريطة">⌂</button><button id="follow" title="متابعة الغريق">◎</button></div>
+      <div class="map-view"><button id="view2d">2D Tactical</button><button id="view3d">3D Perspective</button></div>
+      <div class="map-scale">100 m scale</div><div class="map-coords" id="coords">E 000.0 · N 000.0</div>
+    </section>
+    <aside class="right">
+      <div class="panel"><div class="panel-title">Mission phase</div><div class="phase"><div class="phase-line"><span id="phase-label">—</span><b id="phase-progress">0%</b></div><div class="progress"><div id="phase-bar"></div></div></div><div class="timeline" id="timeline"></div></div>
+      <div class="panel"><div class="panel-title">Fleet status</div><div id="fleet"></div></div>
+      <div class="panel"><div class="panel-title">Victim tracks</div><div id="victims"></div></div>
+    </aside>
+  </main>
+  <div class="bottom">
+    <div class="bottom-panel"><div class="bottom-title">Search weather</div><div class="weather"><div>WIND<b id="weather-wind">—</b></div><div>VISIBILITY<b>∞</b></div><div>SEA<b>LIVE</b></div></div></div>
+    <div class="bottom-panel"><div class="bottom-title">Operations timeline</div><div class="events" id="events"></div></div>
+    <div class="bottom-panel"><div class="bottom-title">Rules / safety</div><div class="metric"><span>GEOFENCE</span><b style="color:var(--green)">ACTIVE</b></div><div class="metric"><span>APPROVAL</span><b style="color:var(--amber)">L1</b></div><div class="metric"><span>LLM</span><b style="color:var(--muted)">NOT CONNECTED</b></div></div>
   </div>
-  <script>
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    let state = null;
-    let speed = 1;
-
-    function sizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", sizeCanvas);
-    sizeCanvas();
-
-    function project(east, north) {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      return [east / 600 * w, h - north / 400 * h];
-    }
-
-    function drawLine(points, stroke, width = 2) {
-      ctx.beginPath();
-      points.forEach((point, i) => {
-        const [x, y] = project(point[0], point[1]);
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      });
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = width;
-      ctx.stroke();
-    }
-
-    function draw() {
-      if (!state) return;
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#10283a";
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.strokeStyle = "rgba(88,214,199,.08)";
-      ctx.lineWidth = 1;
-      for (let x = 0; x <= w; x += w / 12) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += h / 8) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-
-      if (state.zone?.polygon) {
-        drawLine(state.zone.polygon.concat([state.zone.polygon[0]]), "rgba(88,214,199,.45)", 1);
-      }
-      if (state.shoreline) {
-        drawLine(state.shoreline, "#d6b45a", 5);
-      }
-
-      for (const point of state.access_points || []) {
-        const [x, y] = project(point.pos[0], point.pos[1]);
-        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
-        ctx.fillStyle = point.accessible ? "#58d6c7" : "#ff6b6b";
-        ctx.fill();
-        ctx.fillStyle = "#dce8f4";
-        ctx.font = "11px system-ui";
-        ctx.fillText(point.id, x + 10, y - 8);
-      }
-
-      for (const drone of state.drones || []) {
-        const [x, y] = project(drone.pos_enu[0], drone.pos_enu[1]);
-        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2);
-        ctx.fillStyle = drone.status === "TRACK" ? "#f6b84a" : "#58d6c7";
-        ctx.shadowBlur = 16; ctx.shadowColor = ctx.fillStyle;
-        ctx.fill(); ctx.shadowBlur = 0;
-        ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y);
-        ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7);
-        ctx.strokeStyle = "#07111f"; ctx.stroke();
-      }
-
-      for (const victim of state.victims || []) {
-        const [x, y] = project(victim.pos_enu[0], victim.pos_enu[1]);
-        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
-        ctx.fillStyle = "#ff6b6b";
-        ctx.shadowBlur = 18; ctx.shadowColor = "#ff6b6b";
-        ctx.fill(); ctx.shadowBlur = 0;
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 10px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("V", x, y + 3);
-        ctx.textAlign = "left";
-      }
-    }
-
-    function fmtTime(seconds) {
-      const s = Math.floor(seconds);
-      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    }
-
-    async function loadState() {
-      const response = await fetch("/api/demo/state");
-      state = await response.json();
-      document.getElementById("clock").textContent = fmtTime(state.now_s);
-      document.getElementById("seed").textContent = state.seed;
-      document.getElementById("run-status").textContent = state.running ? "LIVE" : "PAUSED";
-      document.getElementById("zone").textContent = state.zone.name;
-      document.getElementById("wind").textContent = `${state.wind[0]}, ${state.wind[1]} m/s`;
-      document.getElementById("victim-count").textContent = state.victims.length;
-      document.getElementById("fleet").innerHTML = state.drones.map(d =>
-        `<div class="fleet-row"><div><b>${d.drone_id}</b><br><span class="badge ${d.status.toLowerCase() === "track" ? "track" : "search"}">${d.status}</span></div><div>${d.battery_pct.toFixed(0)}%</div></div>`
-      ).join("");
-      document.getElementById("victims").innerHTML = state.victims.map(v =>
-        `<div class="victim-row"><b>${v.victim_id}</b><span class="badge track">${v.state}</span></div>`
-      ).join("");
-      draw();
-    }
-
-    async function loadScenarios() {
-      const response = await fetch("/api/demo/scenarios");
-      const data = await response.json();
-      const select = document.getElementById("scenario");
-      select.innerHTML = data.scenarios.map(s =>
-        `<option value="${s.path}">${s.name}</option>`
-      ).join("");
-    }
-
-    async function control(action) {
-      const scenario = document.getElementById("scenario").value;
-      await fetch(`/api/demo/control?action=${action}&scenario=${encodeURIComponent(scenario)}&speed=${speed}`, {method:"POST"});
-    }
-
-    document.getElementById("pause").onclick = () => control("pause");
-    document.getElementById("play").onclick = () => control("play");
-    document.getElementById("reset").onclick = () => control("reset");
-    document.getElementById("faster").onclick = () => {
-      speed = speed >= 8 ? 1 : speed * 2;
-      control("play");
-      document.getElementById("faster").textContent = `×${speed}`;
-    };
-
-    loadScenarios();
-    setInterval(loadState, 500);
-  </script>
+  <footer><span>AEGIS SIM-LITE // visualization only — no hardware values invented</span><span id="engine">LOCAL ENGINE · ENU / FLU</span></footer>
+</div>
+<script>
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+let state=null, speed=1, zoom=1, pan={x:0,y:0}, view="2d", dragging=false, last=null, follow=false;
+function resize(){const r=canvas.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=r.width*d;canvas.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",resize);resize();
+function baseTransform(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const sx=w/600*zoom,sy=h/400*zoom;
+  return {sx,sy,w,h};
+}
+function project(e,n,u=0){
+  const t=baseTransform();
+  let x=t.w/2+(e-300)*t.sx+pan.x;
+  let y=t.h/2+(200-n)*t.sy+pan.y;
+  if(view==="3d"){x+=u*0.16*zoom;y-=u*0.22*zoom}
+  return [x,y];
+}
+function inverse(x,y){const t=baseTransform();return [(x-t.w/2-pan.x)/(t.sx)+300,(t.h/2+pan.y-y)/(t.sy)+200]}
+function drawLine(points,stroke,width=2,dash=[]){
+  ctx.save();ctx.beginPath();points.forEach((p,i)=>{const q=project(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.restore();
+}
+function label(text,x,y,color="#edf5fb",align="left"){
+  ctx.save();ctx.fillStyle=color;ctx.font="10px system-ui";ctx.textAlign=align;ctx.fillText(text,x,y);ctx.restore();
+}
+function drawGrid(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  ctx.fillStyle=view==="3d"?"#0a1a29":"#0d2435";ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="rgba(88,214,199,.10)";
+  for(let e=0;e<=600;e+=50){const a=project(e,0),b=project(e,400);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();label(String(e),a[0],h-8)}
+  for(let n=0;n<=400;n+=50){const a=project(0,n),b=project(600,n);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();label(String(n),4,a[1],"#91a8bc","right")}
+  ctx.fillStyle="rgba(88,214,199,.025)";
+  if(state?.zone?.polygon){ctx.beginPath();state.zone.polygon.forEach((p,i)=>{const q=project(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fill()}
+}
+function drawMap(){
+  if(!state)return;
+  drawGrid();
+  if(state.zone?.polygon)drawLine(state.zone.polygon.concat([state.zone.polygon[0]]),"rgba(88,214,199,.75)",1,[6,5]);
+  if(state.shoreline)drawLine(state.shoreline,"#d4b45d",5);
+  for(const point of state.access_points||[]){
+    const [x,y]=project(point.pos[0],point.pos[1]);
+    ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fillStyle=point.accessible?"#58d6c7":"#ff6b6b";ctx.fill();
+    ctx.strokeStyle="#07111f";ctx.lineWidth=2;ctx.stroke();label(point.id,x+9,y-7,point.accessible?"#dce8f4":"#ff8b8b");
+  }
+  for(const [droneId,history] of Object.entries(state.histories||{})){
+    if(history.length>1)drawLine(history.map(p=>[p[0],p[1]]),"rgba(112,167,255,.38)",1,[3,4]);
+  }
+  for(const drone of state.drones||[]){
+    const [x,y]=project(drone.pos_enu[0],drone.pos_enu[1],drone.pos_enu[2]);
+    ctx.save();ctx.translate(x,y);ctx.rotate(drone.heading_deg*Math.PI/180);
+    ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-9,-8);ctx.lineTo(-5,0);ctx.lineTo(-9,8);ctx.closePath();
+    ctx.fillStyle=drone.status==="TRACK"?"#f6b84a":drone.status==="LINK_LOSS"?"#ff6b6b":"#58d6c7";ctx.shadowBlur=16;ctx.shadowColor=ctx.fillStyle;ctx.fill();ctx.restore();
+    label(drone.drone_id,x+12,y-12,ctx.fillStyle);
+  }
+  for(const victim of state.victims||[]){
+    const [x,y]=project(victim.pos_enu[0],victim.pos_enu[1]);
+    ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fillStyle="#ff5f68";ctx.shadowBlur=20;ctx.shadowColor="#ff5f68";ctx.fill();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.strokeStyle="rgba(255,95,104,.45)";ctx.stroke();
+    label(victim.victim_id,x+20,y-16,"#ffaaaF");
+  }
+  const wind=state.wind||[0,0];ctx.save();ctx.translate(canvas.clientWidth-60,canvas.clientHeight-50);ctx.rotate(Math.atan2(wind[1],wind[0]));
+  ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.moveTo(12,-6);ctx.lineTo(18,0);ctx.lineTo(12,6);ctx.strokeStyle="#70a7ff";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+}
+function fmtTime(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+async function loadState(){
+  const r=await fetch("/api/demo/state");state=await r.json();
+  document.getElementById("clock").textContent=fmtTime(state.now_s);document.getElementById("seed").textContent=state.seed;
+  document.getElementById("run-status").textContent=state.running?"LIVE":"PAUSED";
+  document.getElementById("objective").textContent=state.mission.objective;document.getElementById("zone").textContent=state.zone.name;
+  document.getElementById("phase").textContent=state.mission.phase;document.getElementById("phase-label").textContent=state.mission.phase_label;
+  document.getElementById("phase-progress").textContent=state.mission.progress+"%";document.getElementById("phase-bar").style.width=state.mission.progress+"%";
+  document.getElementById("coverage").textContent=Math.round(state.mission.progress)+"%";document.getElementById("coverage-bar").style.width=state.mission.progress+"%";
+  document.getElementById("wind").textContent=`${state.wind[0]}, ${state.wind[1]} m/s`;document.getElementById("weather-wind").textContent=`${Math.hypot(state.wind[0],state.wind[1]).toFixed(1)} m/s`;
+  document.getElementById("victim-count").textContent=state.victims.length;document.getElementById("fault-mode").textContent=state.scenario==="link_loss"?"LINK LOSS":state.scenario==="false_positives_storm"?"FRAME/GUST":"NONE";
+  document.getElementById("fleet").innerHTML=state.drones.map(d=>`<div class="fleet-row"><div class="entity-head"><div class="entity-name">${d.drone_id}</div><span class="status-badge ${d.status.toLowerCase()}">${d.status}</span></div><div class="entity-data"><span>BATT <b>${d.battery_pct}%</b></span><span>ALT <b>${d.pos_enu[2].toFixed(1)}m</b></span><span>POS <b>${d.pos_enu[0].toFixed(1)},${d.pos_enu[1].toFixed(1)}</b></span><span>SOURCE <b>${d.position_source}</b></span></div></div>`).join("");
+  document.getElementById("victims").innerHTML=state.victims.map(v=>`<div class="victim-row"><div class="entity-head"><div class="entity-name">${v.victim_id}</div><span class="status-badge track">${v.state}</span></div><div class="entity-data"><span>POS <b>${v.pos_enu[0].toFixed(1)},${v.pos_enu[1].toFixed(1)}</b></span><span>STRUGGLE <b>${v.stamina_s}s</b></div></div>`).join("");
+  document.getElementById("timeline").innerHTML=state.timeline.map(t=>{const active=Math.abs(state.now_s-t.time_s)<30;const done=state.now_s>=t.time_s;return `<div class="timeline-step ${done?"done":""} ${active?"current":""}">${t.title}</div>`}).join("");
+  document.getElementById("events").innerHTML=state.events.slice(-7).reverse().map(e=>`<div class="event-row"><div class="event-time">${fmtTime(e.time_s)}</div><div class="event-level ${e.level}">${e.level.toUpperCase()}</div><div><b>${e.title}</b> — ${e.detail}</div></div>`).join("");
+  if(follow&&state.victims[0]){const p=project(state.victims[0].pos_enu[0],state.victims[0].pos_enu[1]);pan={x:canvas.clientWidth/2-p[0],y:canvas.clientHeight/2-p[1]}}
+  drawMap();
+}
+async function loadScenarios(){const r=await fetch("/api/demo/scenarios"),d=await r.json();const s=document.getElementById("scenario");s.innerHTML=d.scenarios.map(x=>`<option value="${x.path}" ${x.name==="sar_basic"?"selected":""}>${x.name}</option>`).join("");await control("reset")}
+async function control(action){const scenario=document.getElementById("scenario").value;await fetch(`/api/demo/control?action=${action}&scenario=${encodeURIComponent(scenario)}&speed=${speed}`,{method:"POST"})}
+document.getElementById("pause").onclick=()=>control("pause");document.getElementById("play").onclick=()=>control("play");document.getElementById("reset").onclick=()=>control("reset");
+document.getElementById("faster").onclick=()=>{speed=speed>=8?1:speed*2;control("play");document.getElementById("faster").textContent="×"+speed};
+document.getElementById("zoom-in").onclick=()=>{zoom=Math.min(4,zoom*1.25)};document.getElementById("zoom-out").onclick=()=>{zoom=Math.max(.6,zoom/1.25)};document.getElementById("fit").onclick=()=>{zoom=1;pan={x:0,y:0};follow=false};document.getElementById("follow").onclick=()=>{follow=!follow};
+document.getElementById("view2d").onclick=()=>{view="2d"};document.getElementById("view3d").onclick=()=>{view="3d"};
+canvas.addEventListener("mousedown",e=>{dragging=true;last={x:e.clientX,y:e.clientY};follow=false});addEventListener("mouseup",()=>dragging=false);addEventListener("mousemove",e=>{if(dragging){pan.x+=e.clientX-last.x;pan.y+=e.clientY-last.y;last={x:e.clientX,y:e.clientY}}const rect=canvas.getBoundingClientRect(),p=inverse(e.clientX-rect.left,e.clientY-rect.top);document.getElementById("coords").textContent=`E ${p[0].toFixed(1)} · N ${p[1].toFixed(1)}`});
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.6,Math.min(4,zoom*(e.deltaY<0?1.12:.88)))},{passive:false});
+loadScenarios();setInterval(loadState,350);
+</script>
 </body>
 </html>
