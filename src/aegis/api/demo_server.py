@@ -8,13 +8,14 @@ import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from aegis.adapters import ScenarioSpec, SimWorld
+from aegis.adapters import ScenarioSpec, SimWorld, VictimState
 from aegis.core import RealClock, load_fleet_registry, load_world_config
 
 
@@ -31,6 +32,11 @@ class DemoEngine:
     _now_s: float = field(default=0.0, init=False)
     _histories: dict[str, list[list[float]]] = field(default_factory=dict, init=False)
     _events: list[dict[str, Any]] = field(default_factory=list, init=False)
+    _victim_reached_shore: bool = field(default=False, init=False)
+    _towing_start: dict[str, tuple[float, float]] = field(
+        default_factory=dict,
+        init=False,
+    )
 
     def load(self) -> None:
         scenario = ScenarioSpec.load(self.scenario_path)
@@ -41,6 +47,11 @@ class DemoEngine:
         )
         self._now_s = 0.0
         self._histories = {}
+        self._victim_reached_shore = False
+        self._towing_start = {
+            victim.victim_id: victim.pos_enu
+            for victim in self._world.victims.values()
+        }
         self._events = [
             {"time_s": 0.0, "level": "info", "title": "تم تحميل السيناريو",
              "detail": f"{scenario.name} / seed {scenario.seed}"},
@@ -80,19 +91,97 @@ class DemoEngine:
             if self.running and self._world is not None:
                 self._world.step_once(dt_s * self.speed)
                 self._now_s += dt_s * self.speed
-                if round(self._now_s, 1) in {20.0, 90.0, 180.0}:
-                    pass
+                self._sync_rescue_entities()
+
+    def _sync_rescue_entities(self) -> None:
+        if self._world is None:
+            return
+        rescue_allowed = self._world.scenario.name not in {
+            "false_positives_storm",
+            "low_battery",
+        }
+        if not rescue_allowed:
+            return
+        if 340 <= self._now_s < 500:
+            shore = (300.0, 195.0)
+            progress = (self._now_s - 340.0) / 160.0
+            for victim_id, victim in self._world.victims.items():
+                start = self._towing_start.get(victim_id, victim.pos_enu)
+                victim.pos_enu = self._interpolate(start, shore, progress)
+                victim.state = VictimState.HOLDING_FLOTATION
+        elif self._now_s >= 500:
+            for victim in self._world.victims.values():
+                victim.pos_enu = (300.0, 195.0)
+                victim.state = VictimState.HOLDING_FLOTATION
+            self._victim_reached_shore = True
 
     def _mission_phase(self) -> tuple[str, str, int]:
-        if self._now_s < 30:
+        scenario_name = (
+            self._world.scenario.name if self._world is not None else "sar_basic"
+        )
+        if scenario_name == "false_positives_storm":
+            if self._now_s < 110:
+                return "SCANNING", "مسح وسط عوامل طقس وجسم كاذب", 35
+            if self._now_s < 220:
+                return "FALSE_POSITIVE", "رفض تأكيد هدف غير مؤكد", 58
+            return "COMPLETE", "أغلقت المهمة دون إنقاذ غير مؤكد", 100
+        if scenario_name == "low_battery":
+            if self._now_s < 250:
+                return "SCANNING", "تقييم جدوى مهمة الإنقاذ", 45
+            return "GROUND_TEAM", "لا جدوى للطائرة؛ فريق بري بديل", 100
+        if self._now_s < 20:
             return "PREPARATION", "تمهيد وجاهزية الأسطول", 8
-        if self._now_s < 120:
+        if self._now_s < 110:
             return "SCANNING", "مسح ومراقبة القطاع", 28
-        if self._now_s < 260:
-            return "TRACKING", "تتبع هدف وإنشاء حادثة", 62
-        if self._now_s < 360:
-            return "RESCUE", "إرسال وحدة الإنقاذ والموافقة", 84
-        return "RETURN", "العودة وإغلاق المهمة", 100
+        if self._now_s < 140:
+            return "DETECTION", "اكتشاف هدف وتأكيده", 42
+        if self._now_s < 210:
+            return "TRACKING", "تتبع الهدف وإنشاء الحادثة", 62
+        if self._now_s < 250:
+            return "APPROVAL", "بانتظار موافقة بشرية على السحب", 72
+        if self._now_s < 340:
+            return "RESCUE", "إسقاط الطافية والتحرك إلى الغريق", 84
+        if self._now_s < 500:
+            return "TOWING", "السحب إلى نقطة الشاطئ", 92
+        return "COMPLETE", "وصل الغريق للشاطئ وأُغلقت المهمة", 100
+
+    @staticmethod
+    def _point_on_path(
+        points: list[tuple[float, float]],
+        progress: float,
+    ) -> tuple[float, float]:
+        """Move deterministically along an ordered path."""
+        if not points:
+            return (0.0, 0.0)
+        progress = min(1.0, max(0.0, progress))
+        distances: list[float] = [0.0]
+        for start, end in pairwise(points):
+            distances.append(distances[-1] + math.dist(start, end))
+        total = distances[-1]
+        target = progress * total
+        for index in range(len(points) - 1):
+            if distances[index + 1] >= target:
+                segment = distances[index + 1] - distances[index]
+                ratio = 0.0 if segment <= 0 else (target - distances[index]) / segment
+                start = points[index]
+                end = points[index + 1]
+                return (
+                    start[0] + (end[0] - start[0]) * ratio,
+                    start[1] + (end[1] - start[1]) * ratio,
+                )
+        return points[-1]
+
+    def _interpolate(
+        self,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        progress: float,
+    ) -> tuple[float, float]:
+        progress = min(1.0, max(0.0, progress))
+        return (
+            start[0] + (end[0] - start[0]) * progress,
+            start[1] + (end[1] - start[1]) * progress,
+        )
 
     def _drone_position(
         self,
@@ -100,41 +189,90 @@ class DemoEngine:
         index: int,
         victim: Any | None,
     ) -> tuple[float, float, float]:
+        world = self._world
+        if world is None:
+            home = entry.home
+            return (float(home[0]), float(home[1]), float(home[2]))
         home_e, home_n, home_u = entry.home
         phase = self._now_s
         if "RESCUE" in entry.drone_id:
-            if phase < 260:
-                east = home_e + min(phase / 260.0, 1.0) * 12.0
-                north = home_n + min(phase / 260.0, 1.0) * 12.0
-            elif victim is not None:
-                east, north = victim.pos_enu
-            else:
-                east, north = home_e, home_n
-            return east, north, home_u + 8.0
+            rescue_allowed = world.scenario.name not in {
+                "false_positives_storm",
+                "low_battery",
+            }
+            if not rescue_allowed:
+                return home_e, home_n, home_u + 8.0
+            if phase < 250:
+                return home_e, home_n, home_u + 8.0
+            if 250 <= phase < 340 and victim is not None:
+                approach = self._interpolate(
+                    (home_e, home_n),
+                    victim.pos_enu,
+                    (phase - 250.0) / 90.0,
+                )
+                return (*approach, home_u + 8.0)
+            if 340 <= phase < 500 and victim is not None:
+                return (*victim.pos_enu, home_u + 8.0)
+            if phase >= 500:
+                return_position = self._interpolate(
+                    (300.0, 195.0),
+                    (home_e, home_n),
+                    (phase - 500.0) / 120.0,
+                )
+                return (*return_position, home_u + 8.0)
         if "ESP32" in entry.drone_id:
             east = 70.0 + math.cos(phase * 0.02 + index) * 35.0
             north = 180.0 + math.sin(phase * 0.02 + index) * 28.0
             return east, north, 25.0
-        column = index - 1
-        lane = 40.0 + column * 150.0
-        cycle = 130.0
-        progress = (phase * 0.65 + lane) % (cycle * 2)
-        if progress < cycle:
-            east = progress + lane
-            north = 100.0 + column * 95.0
-        else:
-            east = lane + cycle - (progress - cycle)
-            north = 220.0 + column * 95.0
-        east = max(20.0, min(580.0, east))
-        north = max(40.0, min(380.0, north))
-        return east, north, home_u + 30.0 + index * 5.0
+        if "SCOUT" in entry.drone_id:
+            lane_offset = 0.0 if entry.drone_id == "SCOUT_01" else 55.0
+            lawn = [
+                (60.0 + lane_offset, 60.0),
+                (240.0 + lane_offset, 60.0),
+                (240.0 + lane_offset, 140.0),
+                (60.0 + lane_offset, 140.0),
+                (60.0 + lane_offset, 220.0),
+                (240.0 + lane_offset, 220.0),
+                (240.0 + lane_offset, 300.0),
+                (60.0 + lane_offset, 300.0),
+                (60.0 + lane_offset, 360.0),
+            ]
+            if phase < 20:
+                return home_e, home_n, home_u + 30.0 + index * 5.0
+            if 20 <= phase < 110:
+                progress = (phase - 20.0) / 90.0
+                scan_position = self._point_on_path(lawn, progress)
+                return (*scan_position, home_u + 30.0 + index * 5.0)
+            if (
+                110 <= phase < 500
+                and victim is not None
+                and world.scenario.name not in {
+                    "false_positives_storm",
+                    "low_battery",
+                }
+            ):
+                if entry.drone_id == "SCOUT_01":
+                    return (*victim.pos_enu, home_u + 35.0)
+                backup_position = self._point_on_path(
+                    lawn,
+                    (phase - 110.0) / 390.0,
+                )
+                return (*backup_position, home_u + 35.0)
+            fallback_position = self._point_on_path(
+                lawn,
+                (phase - 110.0) / 390.0,
+            )
+            return (*fallback_position, home_u + 30.0 + index * 5.0)
+        return home_e, home_n, home_u
 
     def _ensure_events(self) -> None:
         thresholds = (
-            (30.0, "info", "بدء مسح القطاع", "تم تثبيت مسارات الاستطلاع"),
-            (120.0, "warning", "هدف محتمل", "تجمع عينات التأكيد N-of-M"),
-            (260.0, "critical", "حادثة إنقاذ مقترحة", "بانتظار الموافقة البشرية"),
-            (360.0, "info", "بدء العودة", "الوحدة تتجه إلى نقطة الشاطئ"),
+            (20.0, "info", "انطلاق الاستطلاع", "مواقع الانطلاق ومسارات المسح مفعلة"),
+            (110.0, "warning", "اكتشاف هدف مرشح", "تم جمع إطار بصري وإرسال موقعه"),
+            (140.0, "info", "تأكيد التتبع", "درون الاستطلاع يثبت على الغريق"),
+            (250.0, "critical", "طلب موافقة إنقاذ", "السحب والإفلات يحتاجان موافقة بشرية"),
+            (340.0, "info", "تم إسقاط الطافية", "وحدة الإنقاذ تبدأ السحب"),
+            (500.0, "warning", "الوصول للشاطئ", "تحرير الخط وإعادة الدرون إلى الرصيف"),
         )
         existing = {event["title"] for event in self._events}
         for threshold, level, title, detail in thresholds:
@@ -152,6 +290,7 @@ class DemoEngine:
         if self._world is None:
             self.load()
         assert self._world is not None
+        self._sync_rescue_entities()
         self._ensure_events()
         fleet = load_fleet_registry()
         world = load_world_config()
@@ -168,11 +307,31 @@ class DemoEngine:
         first_victim = next(iter(self._world.victims.values()), None)
         for index, entry in enumerate(fleet):
             east, north, altitude = self._drone_position(entry, index, first_victim)
-            status = "TRACK" if "RESCUE" in entry.drone_id and self._now_s >= 260 else (
-                "LINK_LOSS" if self._world.scenario.name == "link_loss"
-                and 8 <= self._now_s <= 20 and entry.drone_id == "SCOUT_01"
-                else "SEARCH"
-            )
+            if "RESCUE" in entry.drone_id:
+                rescue_allowed = self._world.scenario.name not in {
+                    "false_positives_storm",
+                    "low_battery",
+                }
+                if not rescue_allowed:
+                    status = "STANDBY" if self._now_s < 500 else "RETURN"
+                elif self._now_s < 250:
+                    status = "STANDBY"
+                elif self._now_s < 340:
+                    status = "APPROACH"
+                elif self._now_s < 500:
+                    status = "TOW"
+                else:
+                    status = "RETURN"
+            elif entry.drone_id == "SCOUT_01" and 140 <= self._now_s < 500:
+                status = "TRACK"
+            elif (
+                self._world.scenario.name == "link_loss"
+                and 8 <= self._now_s <= 20
+                and entry.drone_id == "SCOUT_01"
+            ):
+                status = "LINK_LOSS"
+            else:
+                status = "SEARCH"
             battery = max(
                 12.0,
                 (99.0 - self._now_s * 0.012)
