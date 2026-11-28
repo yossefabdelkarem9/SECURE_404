@@ -113,6 +113,15 @@ async def _cmd_export(*, mission_id: str, db_path: str, out_path: str) -> int:
     return 0
 
 
+def _cmd_demo(*, host: str, port: int) -> int:
+    import uvicorn
+
+    from aegis.api.demo_server import create_demo_app
+
+    uvicorn.run(create_demo_app(), host=host, port=port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``aegis`` argument parser."""
     parser = argparse.ArgumentParser(prog="aegis", description="AEGIS Swarm C2 CLI")
@@ -138,6 +147,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp.add_argument("--mission-id", required=True)
     p_exp.add_argument("--db", default="storage/aegis.db")
     p_exp.add_argument("--out", required=True)
+
+    p_demo = sub.add_parser("demo", help="Launch the live browser simulation")
+    p_demo.add_argument("--host", default="127.0.0.1")
+    p_demo.add_argument("--port", type=int, default=8000)
     return parser
 
 
@@ -174,6 +187,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 out_path=args.out,
             )
         )
+    if args.subcommand == "demo":
+        return _cmd_demo(host=args.host, port=args.port)
     parser.error(f"unknown subcommand: {args.subcommand}")
 
 

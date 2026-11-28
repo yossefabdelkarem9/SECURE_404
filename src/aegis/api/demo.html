@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEGIS Operations — Sim-Lite</title>
+  <style>
+    :root {
+      --navy: #07111f;
+      --panel: #0d1b2a;
+      --panel2: #12243a;
+      --cyan: #58d6c7;
+      --amber: #f6b84a;
+      --red: #ff6b6b;
+      --text: #dce8f4;
+      --muted: #8da4ba;
+      --line: #29435d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--navy); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+    .shell { min-height: 100vh; display: grid; grid-template-rows: 64px 1fr 32px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+      border-bottom: 1px solid var(--line); background: #091827; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brandmark { width: 36px; height: 36px; border: 2px solid var(--cyan); border-radius: 50%;
+      display: grid; place-items: center; color: var(--cyan); font-weight: 800; }
+    h1 { font-size: 18px; margin: 0; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .status { display: flex; gap: 16px; font-size: 12px; direction: ltr; }
+    .status b { color: var(--cyan); }
+    main { display: grid; grid-template-columns: 260px minmax(420px, 1fr) 310px; min-height: 0; }
+    aside, .right { background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+    aside { border-right: 0; }
+    .right { border-left: 0; }
+    .panel { padding: 16px; border-bottom: 1px solid var(--line); }
+    .panel-title { color: var(--muted); text-transform: uppercase; letter-spacing: 1.4px; font-size: 11px; margin-bottom: 12px; }
+    select, button { width: 100%; border: 1px solid var(--line); background: var(--panel2); color: var(--text);
+      border-radius: 6px; padding: 9px 10px; margin-bottom: 8px; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--cyan); }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .controls button { margin: 0; }
+    #map { position: relative; overflow: hidden; direction: ltr; background: #10283a; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .map-label { position: absolute; right: 14px; top: 12px; direction: rtl; background: rgba(7,17,31,.85);
+      border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+    .map-label b { color: var(--cyan); }
+    .fleet-row, .victim-row { display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(41,67,93,.55); padding: 9px 0; direction: ltr; font-size: 12px; }
+    .fleet-row:last-child, .victim-row:last-child { border-bottom: 0; }
+    .badge { border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; color: var(--muted); }
+    .badge.search { color: var(--cyan); border-color: var(--cyan); }
+    .badge.track { color: var(--amber); border-color: var(--amber); }
+    footer { display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+      border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; direction: ltr; }
+    @media (max-width: 1000px) {
+      main { grid-template-columns: 210px 1fr 250px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brandmark">A</div>
+        <div>
+          <h1>AEGIS // Operations</h1>
+          <div class="sub">SIM-LITE civil search and rescue</div>
+        </div>
+      </div>
+      <div class="status">
+        <div>SIM <b id="clock">00:00</b></div>
+        <div>SEED <b id="seed">—</b></div>
+        <div>STATUS <b id="run-status">LIVE</b></div>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <div class="panel">
+          <div class="panel-title">Scenario</div>
+          <select id="scenario"></select>
+          <div class="controls">
+            <button id="pause">Pause</button>
+            <button id="play">Play</button>
+            <button id="reset">Reset</button>
+            <button id="faster">×2</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Scenario telemetry</div>
+          <div class="fleet-row"><span>Zone</span><b id="zone">—</b></div>
+          <div class="fleet-row"><span>Wind ENU</span><b id="wind">—</b></div>
+          <div class="fleet-row"><span>Victims</span><b id="victim-count">0</b></div>
+        </div>
+      </aside>
+      <section id="map">
+        <canvas id="canvas"></canvas>
+        <div class="map-label">ENU meters · <b>East / North</b></div>
+      </section>
+      <aside class="right">
+        <div class="panel">
+          <div class="panel-title">Fleet</div>
+          <div id="fleet"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Victims</div>
+          <div id="victims"></div>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span>AEGIS SIM-LITE // no hardware values invented</span>
+      <span id="engine">LOCAL ENGINE</span>
+    </footer>
+  </div>
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    let state = null;
+    let speed = 1;
+
+    function sizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", sizeCanvas);
+    sizeCanvas();
+
+    function project(east, north) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      return [east / 600 * w, h - north / 400 * h];
+    }
+
+    function drawLine(points, stroke, width = 2) {
+      ctx.beginPath();
+      points.forEach((point, i) => {
+        const [x, y] = project(point[0], point[1]);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    function draw() {
+      if (!state) return;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#10283a";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(88,214,199,.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += w / 12) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += h / 8) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      if (state.zone?.polygon) {
+        drawLine(state.zone.polygon.concat([state.zone.polygon[0]]), "rgba(88,214,199,.45)", 1);
+      }
+      if (state.shoreline) {
+        drawLine(state.shoreline, "#d6b45a", 5);
+      }
+
+      for (const point of state.access_points || []) {
+        const [x, y] = project(point.pos[0], point.pos[1]);
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = point.accessible ? "#58d6c7" : "#ff6b6b";
+        ctx.fill();
+        ctx.fillStyle = "#dce8f4";
+        ctx.font = "11px system-ui";
+        ctx.fillText(point.id, x + 10, y - 8);
+      }
+
+      for (const drone of state.drones || []) {
+        const [x, y] = project(drone.pos_enu[0], drone.pos_enu[1]);
+        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = drone.status === "TRACK" ? "#f6b84a" : "#58d6c7";
+        ctx.shadowBlur = 16; ctx.shadowColor = ctx.fillStyle;
+        ctx.fill(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y);
+        ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7);
+        ctx.strokeStyle = "#07111f"; ctx.stroke();
+      }
+
+      for (const victim of state.victims || []) {
+        const [x, y] = project(victim.pos_enu[0], victim.pos_enu[1]);
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff6b6b";
+        ctx.shadowBlur = 18; ctx.shadowColor = "#ff6b6b";
+        ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 10px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("V", x, y + 3);
+        ctx.textAlign = "left";
+      }
+    }
+
+    function fmtTime(seconds) {
+      const s = Math.floor(seconds);
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    async function loadState() {
+      const response = await fetch("/api/demo/state");
+      state = await response.json();
+      document.getElementById("clock").textContent = fmtTime(state.now_s);
+      document.getElementById("seed").textContent = state.seed;
+      document.getElementById("run-status").textContent = state.running ? "LIVE" : "PAUSED";
+      document.getElementById("zone").textContent = state.zone.name;
+      document.getElementById("wind").textContent = `${state.wind[0]}, ${state.wind[1]} m/s`;
+      document.getElementById("victim-count").textContent = state.victims.length;
+      document.getElementById("fleet").innerHTML = state.drones.map(d =>
+        `<div class="fleet-row"><div><b>${d.drone_id}</b><br><span class="badge ${d.status.toLowerCase() === "track" ? "track" : "search"}">${d.status}</span></div><div>${d.battery_pct.toFixed(0)}%</div></div>`
+      ).join("");
+      document.getElementById("victims").innerHTML = state.victims.map(v =>
+        `<div class="victim-row"><b>${v.victim_id}</b><span class="badge track">${v.state}</span></div>`
+      ).join("");
+      draw();
+    }
+
+    async function loadScenarios() {
+      const response = await fetch("/api/demo/scenarios");
+      const data = await response.json();
+      const select = document.getElementById("scenario");
+      select.innerHTML = data.scenarios.map(s =>
+        `<option value="${s.path}">${s.name}</option>`
+      ).join("");
+    }
+
+    async function control(action) {
+      const scenario = document.getElementById("scenario").value;
+      await fetch(`/api/demo/control?action=${action}&scenario=${encodeURIComponent(scenario)}&speed=${speed}`, {method:"POST"});
+    }
+
+    document.getElementById("pause").onclick = () => control("pause");
+    document.getElementById("play").onclick = () => control("play");
+    document.getElementById("reset").onclick = () => control("reset");
+    document.getElementById("faster").onclick = () => {
+      speed = speed >= 8 ? 1 : speed * 2;
+      control("play");
+      document.getElementById("faster").textContent = `×${speed}`;
+    };
+
+    loadScenarios();
+    setInterval(loadState, 500);
+  </script>
+</body>
+</html>

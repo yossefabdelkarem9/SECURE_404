@@ -18,6 +18,14 @@ uv run pytest
 
 ## Demo
 
+Launch the live browser operations map:
+
+```bash
+uv run aegis demo --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/demo`.
+
 ```bash
 uv run python scripts/demo_sar.py scenarios/sar_basic.yaml --steps 6 --step-s 10
 ```
