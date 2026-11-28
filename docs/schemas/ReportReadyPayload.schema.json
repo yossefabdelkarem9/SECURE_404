@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for ``REPORT_READY``.",
+  "properties": {
+    "formats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Formats",
+      "type": "array"
+    },
+    "incidents_total": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Incidents Total",
+      "type": "integer"
+    },
+    "mission_id": {
+      "minLength": 1,
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "report_path": {
+      "minLength": 1,
+      "title": "Report Path",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mission_id",
+    "report_path"
+  ],
+  "title": "ReportReadyPayload",
+  "type": "object"
+}

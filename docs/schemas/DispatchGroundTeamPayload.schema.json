@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "Vec3": {
+      "additionalProperties": false,
+      "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+      "properties": {
+        "e": {
+          "title": "E",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e",
+        "n",
+        "u"
+      ],
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Payload for ``DISPATCH_GROUND_TEAM``.",
+  "properties": {
+    "incident_id": {
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "message_ar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Message Ar"
+    },
+    "pos_enu": {
+      "anyOf": [
+        {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pos Enu"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "target_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Id"
+    }
+  },
+  "required": [
+    "incident_id"
+  ],
+  "title": "DispatchGroundTeamPayload",
+  "type": "object"
+}

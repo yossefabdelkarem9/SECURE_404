@@ -1,0 +1,10 @@
+profile: sim_lite
+bus:
+  backend: inproc
+clock:
+  mode: sim
+  time_scale: 5.0
+llm:
+  provider: mock
+perception:
+  source: ground_truth_fov

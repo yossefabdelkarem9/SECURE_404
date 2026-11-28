@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for ``DRONE_STATE_CHANGED``.",
+  "properties": {
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "from": {
+      "minLength": 1,
+      "title": "From",
+      "type": "string"
+    },
+    "mission_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mission Id"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "to": {
+      "minLength": 1,
+      "title": "To",
+      "type": "string"
+    }
+  },
+  "required": [
+    "drone_id",
+    "from",
+    "to"
+  ],
+  "title": "DroneStateChangedPayload",
+  "type": "object"
+}

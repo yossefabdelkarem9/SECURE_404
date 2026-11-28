@@ -12,6 +12,24 @@ from .commands import Ack
 from .events import Envelope
 from .geometry import Vec3
 from .intent import AreaRef, MissionIntent
+from .payloads import (
+    ApprovalDeniedPayload,
+    ApprovalGrantedPayload,
+    ApprovalRequestedPayload,
+    CommandAckedPayload,
+    CommandSentPayload,
+    CoverageProgressPayload,
+    DispatchGroundTeamPayload,
+    DispatchProposedPayload,
+    DroneStateChangedPayload,
+    IncidentOpenedPayload,
+    MissionStateChangedPayload,
+    NoPayload,
+    ReportReadyPayload,
+    SafetyActionPayload,
+    SafetyVetoPayload,
+    TargetCandidatePayload,
+)
 from .perception import Detection, TargetEstimate
 from .plan import (
     ConfirmPolicy,
@@ -47,6 +65,22 @@ CONTRACT_MODELS: tuple[type[BaseModel], ...] = (
     EnergySpec,
     Capabilities,
     Ack,
+    NoPayload,
+    DroneStateChangedPayload,
+    TargetCandidatePayload,
+    IncidentOpenedPayload,
+    DispatchProposedPayload,
+    ApprovalRequestedPayload,
+    ApprovalGrantedPayload,
+    ApprovalDeniedPayload,
+    CommandSentPayload,
+    CommandAckedPayload,
+    SafetyVetoPayload,
+    SafetyActionPayload,
+    MissionStateChangedPayload,
+    CoverageProgressPayload,
+    ReportReadyPayload,
+    DispatchGroundTeamPayload,
 )
 """Every Pydantic contract that must have a JSON Schema document."""
 

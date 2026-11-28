@@ -1649,3 +1649,151 @@ MISSION_STATE_CHANGED(COMPLETED)
   المنسّق. لذلك تُجدول الرياح في الاختبارات بعد الإقلاع.
 - **`PlanCompiler` / `PlanValidator` / `ApprovalGate`:** مهام لاحقة؛
   `MissionFSM` يسجّل المسار القانوني مؤقتاً حتى تُبنى البوابة.
+
+
+---
+
+# Phase 0 — A3-fix: توصيل `MissionRunner` بـ `FleetGateway` / `CommandGate` (إغلاق R-01)
+
+**التاريخ:** 2026-11-27
+**المرجع:** `AUDIT_R1.md` (ثغرة R-01) · `AEGIS_REMEDIATION_PLAN.md` (بند A3)
+
+## ما الذي تم بناؤه
+
+1. **`src/aegis/orchestration/fleet_gateway.py`:**
+   - إضافة `FleetGateway.bind_mission(mission_id)` لربط `mission_id` بالبوابة وجميع الـ adapters المسجّلة دون إنشاء بوابة جديدة في كل مهمة.
+2. **`src/aegis/orchestration/mission_runner.py`:**
+   - تحديث `MissionRunner.__init__` ليقبل `gateway` اختيارياً أو يبني `FleetGateway` داخلياً مع تمرير `gate` و`world` و`snapshots` و`fleet`، وكشف الخاصية `MissionRunner.gateway`.
+   - تمرير جميع أوامر `MissionRunner.run()` و`_dispatch()` (`connect`, `arm`, `takeoff`, `goto_local`, `rtl`, `land`) عبر `self._gateway.execute(...)` بدلاً من استدعاء `adapter` مباشرةً.
+   - الحفاظ على فصل `source` الخاص بالبوابة (`FLEET_GATEWAY`) عن `source` المنسّق (`MISSION_RUNNER`) لمنع تصادم `Uuid7Factory` عند `ts_mono=0.0`.
+3. **`src/aegis/core/event_store.py` و`tests/test_orchestration_e2e.py`:**
+   - إزالة طباعات التصحيح المتبقية (`APPEND ...`, `UPSERT ...`) من `event_store.py`.
+   - إصلاح طول السطر `E501` في `tests/test_orchestration_e2e.py:453`.
+4. **`tests/test_mission_runner_gate.py` (اختباران جديدان):**
+   - التحقق من استدعاء `CommandGate.check()` لكل أمر طيران في المسار الفردي (`takeoff`, `goto_local`, `rtl`, `land`).
+   - التحقق من أن الفيتو (`CommandVetoedError`) يمنع استدعاء `adapter.goto_local` نهائياً (`call_count == 0`) ويسجّل `SAFETY_VETO` و`MISSION_STATE_CHANGED(FAILED)`.
+
+## التحقق
+
+- `uv run ruff check .` → ✅ All checks passed
+- `uv run mypy src/` → ✅ Success: no issues found in 54 source files
+- `uv run pytest tests/test_mission_runner_gate.py tests/test_walking_skeleton.py tests/test_replay_state.py` → ✅ 11 passed in 1.68s
+
+
+---
+
+# Phase 0 — A2: بناء `DroneFSM` الكامل ومصفوفة قبول الأوامر (§5.1–§5.3) + إصلاح R-03 و R-04
+
+**التاريخ:** 2026-11-27
+**المرجع:** `AEGIS_REMEDIATION_PLAN.md` (A2, R-03, R-04) · `AEGIS Swarm C2 — وثيقة الهندسة والتنفيذ.md` (§5.1–§5.3, §7.5)
+
+## ما الذي تم بناؤه
+
+1. **`src/aegis/core/drone_fsm.py`:**
+   - تعريف `DroneState` (جميع الحالات الـ 21 في §5.1)، و`DroneEvent`، و`DroneContext`، و`DroneTransition`، و`DroneTransitionRecord`.
+   - جدول انتقالات موجّه بالبيانات `TRANSITIONS: dict[tuple[DroneState, DroneEvent], DroneTransition]` مع حراس نقيين (`_guard_preflight`, `_guard_drop`, `_guard_tow`, `_guard_link_lost`, ...).
+   - مصفوفة قبول الأوامر `can_accept(state, command, ctx) -> tuple[bool, str]` المطابقة للـ §5.3 (تشمل أولوية `kill` في كل الحالات، تقييد `FAULT` بـ `rtl/land/kill`، رفض `goto` في حالات الأرض، وفحص القدرات ورمز الموافقة).
+   - `DroneFSM` مع `can()`, `fire()`, `can_accept()`, `apply()`, و`from_events()` لإعادة بناء الحالة من `EventStore`.
+2. **`src/aegis/core/__init__.py`:** إعادة تصدير رموز `DroneFSM`.
+3. **`scripts/gen_fsm_docs.py` و`docs/fsm_matrix.md`:** توليد آلي لجدول انتقالات `DroneFSM` و`MissionFSM` ومصفوفة قبول الأوامر.
+4. **إغلاق R-03 و R-04:**
+   - مواءمة `SimDroneState` في `src/aegis/adapters/sim_lite.py` مع الأسماء المعيارية (`HOVERING`, `TRANSIT`) وتحديث الاختبارات المتأثرة.
+   - توحيد مصدر `FAILSAFE_TIMEOUT_S` في `SafetyLimits.failsafe_timeout_s` (`src/aegis/core/safety_supervisor.py`) وقراءته من هناك في `sim_lite.py`.
+5. **`tests/test_drone_fsm.py` (7 اختبارات + Hypothesis `RuleBasedStateMachine`):**
+   - التحقق من جميع الحالات الـ 21، مسارات `TOWING` والإجهاض، الحراس، مصفوفة `(state, command)` الكاملة، الإعادة من الأحداث، واختبار خصائص Hypothesis.
+
+## التحقق
+
+- `uv run python scripts/gen_fsm_docs.py` → ✅ `docs/fsm_matrix.md`
+- `uv run ruff check .` → ✅ All checks passed
+- `uv run mypy src/` → ✅ Success: no issues found in 55 source files
+- `uv run pytest --ignore=tests/test_orchestration_e2e.py` → ✅ 332 passed in 5.05s
+
+
+---
+
+# Phase 0 — A4: عقود حمولات الأحداث (`contracts/payloads.py`)
+
+**التاريخ:** 2026-11-27
+**المرجع:** `AEGIS_REMEDIATION_PLAN.md` (بند A4)
+
+## ما الذي تم بناؤه
+
+1. **`src/aegis/contracts/payloads.py`:**
+   - تعريف نموذج `Frozen` لكل `EventType` في الكتالوج المغلق (19 نوعاً)، بالإضافة إلى `NoPayload` وخريطة `PAYLOAD_MODELS: dict[EventType, type[Frozen]]`.
+   - دالة `make_envelope(...)` للتحقق الصارم من الحمولة قبل بناء `Envelope` وإنتاجها بصيغة JSON متسقة (`exclude_none=True`, `by_alias=True`).
+2. **`src/aegis/contracts/export.py` و`docs/schemas/*.schema.json`:**
+   - إضافة جميع نماذج الحمولات إلى `CONTRACT_MODELS` وتحديث المخططات المصدّرة عبر `scripts/export_schemas.py`.
+3. **ترحيل الناشرين الأساسيين:**
+   - تحديث `_emit`/`_publish` في `FleetGateway`, `MissionRunner`, `SwarmMissionRunner`, `SimLiteAdapter`, و`SafetySupervisor` لاستخدام `make_envelope`.
+4. **`tests/test_payloads.py` (4 اختبارات):**
+   - التحقق من تغطية كل `EventType` في `PAYLOAD_MODELS`، قبول الحمولات الصحيحة، رفض الحقول الإضافية أو غير الصالحة، وصرامة `NoPayload`.
+
+## التحقق
+
+- `uv run python scripts/export_schemas.py` → ✅ 35 schema files
+- `uv run ruff check .` → ✅ All checks passed
+- `uv run mypy src/` → ✅ Success: no issues found in 56 source files
+- `uv run pytest --ignore=tests/test_orchestration_e2e.py` → ✅ 336 passed in 4.66s
+
+---
+
+# تكامل ما بعد A4 — إصلاحات تشغيل وحتمية
+
+**التاريخ:** 2026-11-27
+**المرجع:** A5، بوابات الجودة، اختبار التعليق في A5 و`test_orchestration_e2e.py`
+
+## ما تم بناؤه
+
+1. **`src/aegis/app.py`:** إضافة استيرادات `asyncio` و`contextlib` الضرورية لمسار تنفيذ المهمة وإلغاء المهمة بأمان.
+2. **`scripts/bench_bus.py`:** إزالة استدعاء `datetime.now` من خارج نواة الساعة؛ يعتمد اسم ملف القياس الآن على `SimClock.now_utc()` بدل الزمن الحائط.
+3. **`src/aegis/contracts/payloads.py`:** إضافة حقل `reassignments` إلى حمولة `MISSION_STATE_CHANGED` حتى لا تُرفض أحداث إعادة التخصيص بعقد صارم.
+4. **`src/aegis/core/event_bus.py`:** جعل تسرب تليمتري أمراً نوعياً عند امتلاء الطوابير بدلاً من حجب الناقل، مع إبقاء الأوامر والحوادث غير قابلة للإسقاط عند اشتراك غير lossy.
+5. **`src/aegis/orchestration/mission_runner.py`:** توسيع طابور سجل Swarm runner إلى 100,000 حدث.
+
+## لماذا صُمم بهذه الطريقة
+
+- كل إسناد لحزمة غير مستوردة كان كسراً تجميعياً يجب إزالته قبل الإقلاع.
+- القياس الحتمي لا يجوز أن يعتمد على تاريخ الحائط.
+- حمولة حدث المهمة يجب أن تغطي حقول الناشر فعلياً، وليس حقولاً افتراضية فقط.
+- تليمتري عالي المعدل مسموح له بخطر فقد الحزم، بينما أوامر السحب والإجهاض والحوادث لا يجوز إسقاطها بصمت.
+
+## التحقق
+
+- `uv run ruff check .` → ✅ All checks passed
+- `uv run mypy src/` → ✅ Success: no issues found
+- اختبارات الـMission runner gate → ✅ Passed
+- اختبارات إعدادات الـprofiles الأولى → ✅ Passed
+- `test_settings_and_cli.py` و`test_orchestration_e2e.py` → ⚠️ ما زالا يتوقفان في المسارات الشاملة؛ عُزل التعليق ولا يزال قيد التحقيق
+
+## ما لم يُنفذ
+
+- لم تُعلن بوابة G0 مكتملة بسبب التعليق المتبقي في الاختبارات الشاملة.
+- لم تُنجز A6/A7 وما بعدها ضمن هذا التصحيح؛ لا توجد قياسات hardware أو قيم أداء مفبركة.
+
+---
+
+# Task 0.1 — إغلاق التعليق في Mission وrescue وCLI
+
+**التاريخ:** 2026-11-27
+**مرجع الخطة:** `docs/COMPLETION_PLAN_100.md` — المهمة 0.1
+
+## ما تم بناؤه
+
+1. إيقاف telemetry وphysics/failsafe tasks عند نهاية Mission عبر `disconnect`.
+2. ربط DROP/TOW/RELEASE بالـ`command_id` نفسه الذي حصلت به الموافقة.
+3. إعادة Scout إلى SCANNING قبل إغلاق الحادثة وإعادة Rescue إلى RTL.
+4. إصلاح `cli.main` داخل حلقة asyncio موجودة.
+5. تثبيت NumPy وcoverage وimport-linter/pre-commit للأدوات الموحدة.
+
+## التحقق
+
+- orchestration E2E: 5/5 نجح.
+- pytest كامل: 348 نجح.
+- ruff/mypy/import-linter: خضراء.
+- benchmark: 18183.3 msg/s على الجهاز الحالي.
+- coverage: 348 نجحا؛ الإجمالي 84.91%، المطلوب ≥85%.
+
+## ما لم يُنفذ
+
+- G0 لا يُعلن مكتملًا حتى رفع التغطية فوق الحد وإغلاق التغطيات الحرجة بنسبة 95%.

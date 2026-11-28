@@ -185,7 +185,7 @@ async def test_walking_skeleton_end_to_end(tmp_path: Path) -> None:
         ]
         assert transitions[0] == "CONNECTED"
         assert transitions[-1] == "DISCONNECTED"
-        for state in ("ARMED", "TAKEOFF", "HOVER", "EN_ROUTE", "RTL", "LANDING", "LANDED"):
+        for state in ("ARMED", "TAKEOFF", "HOVERING", "TRANSIT", "RTL", "LANDING", "LANDED"):
             assert state in transitions
 
         telemetry = _payloads(events, EventType.TELEMETRY)
@@ -245,7 +245,7 @@ async def test_adapter_is_honest_about_capabilities() -> None:
         assert (await adapter.arm()).status is AckStatus.OK
         assert (await adapter.takeoff(10.0)).status is AckStatus.OK
         assert adapter.position_enu[2] == pytest.approx(10.0, abs=0.05)
-        assert adapter.state == "HOVER"
+        assert adapter.state == "HOVERING"
     finally:
         await adapter.disconnect()
         await bus.close()

@@ -1,0 +1,10 @@
+profile: sim_full
+bus:
+  backend: inproc
+clock:
+  mode: sim
+  time_scale: 1.0
+llm:
+  provider: ollama
+perception:
+  source: video_replay

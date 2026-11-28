@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for ``COMMAND_SENT``.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "attempt": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Attempt"
+    },
+    "command_id": {
+      "minLength": 1,
+      "title": "Command Id",
+      "type": "string"
+    },
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "max_attempts": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Attempts"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    }
+  },
+  "required": [
+    "command_id",
+    "drone_id",
+    "action"
+  ],
+  "title": "CommandSentPayload",
+  "type": "object"
+}

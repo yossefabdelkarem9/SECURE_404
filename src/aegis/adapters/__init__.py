@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .base_adapter import BaseDroneAdapter
+from .factory import AdapterFactory, build_adapters
 from .faults import Fault, FaultInjector, FaultKind
 from .sim_lite import (
     FAILSAFE_TIMEOUT_S,
@@ -17,6 +18,7 @@ from .sim_world import DriftingVictim, VictimState
 __all__ = [
     "FAILSAFE_TIMEOUT_S",
     "MOTION_STEP_S",
+    "AdapterFactory",
     "BaseDroneAdapter",
     "DriftingVictim",
     "Fault",
@@ -25,6 +27,7 @@ __all__ = [
     "SimDroneState",
     "SimLiteAdapter",
     "VictimState",
+    "build_adapters",
     "default_sim_capabilities",
     "rescue_sim_capabilities",
 ]

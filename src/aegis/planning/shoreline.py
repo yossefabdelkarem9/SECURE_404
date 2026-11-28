@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 import numpy as np
+import numpy.typing as npt
 from shapely.geometry import LineString, Polygon
 
 from aegis.core.world_config import GeofenceConfig, ShorelineConfig
@@ -275,7 +276,7 @@ def choose_shore_point(
 # ----------------------------------------------------------------------
 # Drift tracking
 # ----------------------------------------------------------------------
-def _identity4() -> np.ndarray:
+def _identity4() -> npt.NDArray[np.float64]:
     return np.eye(4, dtype=np.float64)
 
 
@@ -295,8 +296,8 @@ class DriftTracker:
     velocity_var_m2s2: float = 1.0
     accel_var_m2s4: float = 0.25
     measurement_var_m2: float = 9.0
-    _state: np.ndarray = field(init=False, repr=False)
-    _cov: np.ndarray = field(init=False, repr=False)
+    _state: npt.NDArray[np.float64] = field(init=False, repr=False)
+    _cov: npt.NDArray[np.float64] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.position_var_m2 <= 0.0:

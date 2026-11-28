@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "Vec3": {
+      "additionalProperties": false,
+      "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+      "properties": {
+        "e": {
+          "title": "E",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e",
+        "n",
+        "u"
+      ],
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Payload for ``INCIDENT_OPENED``.",
+  "properties": {
+    "cls": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cls"
+    },
+    "incident_id": {
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "pos_enu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reporters": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reporters",
+      "type": "array"
+    },
+    "rescue_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rescue Id"
+    },
+    "scout_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scout Id"
+    },
+    "sigma_m": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sigma M"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Status"
+    },
+    "target_id": {
+      "minLength": 1,
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "incident_id",
+    "target_id"
+  ],
+  "title": "IncidentOpenedPayload",
+  "type": "object"
+}

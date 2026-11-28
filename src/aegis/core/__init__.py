@@ -3,6 +3,19 @@
 from __future__ import annotations
 
 from .clock import SIM_DT, Clock, RealClock, SimClock
+from .drone_fsm import (
+    TRANSITIONS as DRONE_TRANSITIONS,
+)
+from .drone_fsm import (
+    DroneContext,
+    DroneEvent,
+    DroneFSM,
+    DroneState,
+    DroneTransition,
+    DroneTransitionRecord,
+    InvalidDroneTransitionError,
+    can_accept,
+)
 from .event_bus import (
     EventBus,
     EventHandler,
@@ -35,6 +48,10 @@ from .safety_supervisor import (
     Veto,
     WorldView,
 )
+from .settings import (
+    SystemSettings,
+    load_system_settings,
+)
 from .state_machine import (
     TRANSITIONS,
     InvalidTransitionError,
@@ -62,6 +79,7 @@ from .yaml_io import YamlConfigError, read_yaml_mapping
 __all__ = [
     "DEFAULT_PROFILES_DIR",
     "DEFAULT_REGISTRY_PATH",
+    "DRONE_TRANSITIONS",
     "SIM_DT",
     "TELEMETRY_MIN_INTERVAL_S",
     "TRANSITIONS",
@@ -70,7 +88,13 @@ __all__ = [
     "ApprovalTokenService",
     "Clock",
     "CommandGate",
+    "DroneContext",
+    "DroneEvent",
+    "DroneFSM",
     "DroneSnapshot",
+    "DroneState",
+    "DroneTransition",
+    "DroneTransitionRecord",
     "Endpoint",
     "EventBus",
     "EventHandler",
@@ -81,6 +105,7 @@ __all__ = [
     "FlightCommand",
     "GeofenceConfig",
     "InProcBus",
+    "InvalidDroneTransitionError",
     "InvalidTransitionError",
     "MissionEvent",
     "MissionFSM",
@@ -94,6 +119,7 @@ __all__ = [
     "ShorelineConfig",
     "SimClock",
     "Subscription",
+    "SystemSettings",
     "Uuid7Factory",
     "Veto",
     "WorldConfig",
@@ -102,10 +128,12 @@ __all__ = [
     "YamlConfigError",
     "ZoneDef",
     "ZonesConfig",
+    "can_accept",
     "event_topics",
     "load_fleet_registry",
     "load_geofence",
     "load_shoreline",
+    "load_system_settings",
     "load_world_config",
     "load_zones",
     "point_in_polygon",

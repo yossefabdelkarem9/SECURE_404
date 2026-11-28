@@ -1,0 +1,11 @@
+profile: field
+autonomy_level: L1
+bus:
+  backend: mqtt
+clock:
+  mode: real
+  time_scale: 1.0
+llm:
+  provider: ollama
+perception:
+  source: live_camera

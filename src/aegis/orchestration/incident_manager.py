@@ -547,16 +547,9 @@ class IncidentManager:
                 message=record.message_ar,
             )
         finally:
-            record.done.set()
             drift_task.cancel()
             await asyncio.gather(drift_task, return_exceptions=True)
             self._drift_tasks.pop(record.incident_id, None)
-            if record.rescue_id is not None and record.status != "CLOSED":
-                # A denied or failed rescue must not leave the rescue unit
-                # hovering over the victim; bring it home before resuming
-                # the scout.
-                with contextlib.suppress(GatewayError):
-                    await self._gateway.execute(record.rescue_id, "rtl")
             if controller is not None:
                 await controller.resume()
                 await self._emit(
@@ -568,6 +561,11 @@ class IncidentManager:
                     },
                     correlation_id=record.incident_id,
                 )
+            if record.rescue_id is not None and record.status != "CLOSED":
+                # A denied or failed rescue must not leave the rescue unit
+                # hovering over the victim; bring it home.
+                with contextlib.suppress(GatewayError):
+                    await self._gateway.execute(record.rescue_id, "rtl")
             await self._emit(
                 EventType.MISSION_STATE_CHANGED,
                 {
@@ -578,6 +576,7 @@ class IncidentManager:
                 },
                 correlation_id=record.incident_id,
             )
+            record.done.set()
 
     async def _dispatch(self, record: IncidentRecord, rule: IncidentRule) -> None:
         dispatch = rule.dispatch
@@ -708,15 +707,17 @@ class IncidentManager:
         )
         record.status = "DROPPING"
         await self._set_drone_state(record, "DROPPING")
+        drop_command_id = f"{self._plan.mission_id}-{record.incident_id}-drop"
         drop_token = await self._require_approval(
             record,
             "DROP_FLOTATION",
-            f"{self._plan.mission_id}-{record.incident_id}-drop",
+            drop_command_id,
             (target[0], target[1], drop_alt),
         )
         await self._gateway.execute(
             drone_id,
             "release_payload",
+            command_id=drop_command_id,
             approval_token=drop_token,
             target_enu=(target[0], target[1], drop_alt),
             target_confirmed_ts_mono=record.last_confirmed_mono,
@@ -727,15 +728,17 @@ class IncidentManager:
         record.status = "TOWING"
         await self._set_drone_state(record, "TOWING")
         shore = self._current_shore(record)
+        tow_command_id = f"{self._plan.mission_id}-{record.incident_id}-tow"
         tow_token = await self._require_approval(
             record,
             "TOW_TO_SHORE",
-            f"{self._plan.mission_id}-{record.incident_id}-tow",
+            tow_command_id,
             (shore[0], shore[1], drop_alt),
         )
         await self._gateway.execute(
             drone_id,
             "start_tow",
+            command_id=tow_command_id,
             approval_token=tow_token,
             target_enu=(shore[0], shore[1], drop_alt),
             target_confirmed_ts_mono=record.last_confirmed_mono,
@@ -751,15 +754,17 @@ class IncidentManager:
         # RELEASING — the commander releases the tow line at the shore.
         record.status = "RELEASING"
         await self._set_drone_state(record, "RELEASING")
+        release_command_id = f"{self._plan.mission_id}-{record.incident_id}-release"
         release_token = await self._require_approval(
             record,
             "RELEASE_LINE",
-            f"{self._plan.mission_id}-{record.incident_id}-release",
+            release_command_id,
             (shore[0], shore[1], drop_alt),
         )
         await self._gateway.execute(
             drone_id,
             "stop_tow",
+            command_id=release_command_id,
             approval_token=release_token,
             target_enu=(shore[0], shore[1], drop_alt),
             target_confirmed_ts_mono=record.last_confirmed_mono,

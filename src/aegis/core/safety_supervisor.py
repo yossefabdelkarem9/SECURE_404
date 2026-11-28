@@ -56,11 +56,11 @@ from pydantic import Field
 from aegis.contracts import (
     Capabilities,
     DroneRole,
-    Envelope,
     EventType,
     Frozen,
     PositionSource,
     Vec3,
+    make_envelope,
 )
 
 from .clock import Clock
@@ -360,6 +360,7 @@ class SafetyLimits(Frozen):
     target_confirm_max_age_s: float = Field(default=5.0, gt=0.0)
     target_sigma_max_m: float = Field(default=3.0, gt=0.0)
     watchdog_timeout_s: float = Field(default=3.0, gt=0.0)
+    failsafe_timeout_s: float = Field(default=5.0, gt=0.0)
 
     @classmethod
     def from_settings(cls, path: str | Path = "config/system_settings.yaml") -> SafetyLimits:
@@ -1275,14 +1276,14 @@ class SafetySupervisor:
 
     async def _publish(self, event_type: EventType, payload: dict[str, Any]) -> None:
         self._seq += 1
-        envelope = Envelope(
+        envelope = make_envelope(
             event_id=self._ids.new(),
             seq=self._seq,
             ts_utc=self._clock.now_utc().isoformat(),
             ts_mono=self._clock.now_mono(),
             mission_id=self._mission_id,
             source=self._source,
-            type=event_type,
+            event_type=event_type,
             payload=payload,
         )
         await self._bus.publish(envelope)

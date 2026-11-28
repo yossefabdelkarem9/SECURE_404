@@ -140,9 +140,7 @@ class EventStore:
         conn = self._require_conn()
         key = (ev.mission_id, ev.source)
 
-        print("APPEND acquire", ev.type, flush=True)
         async with self._lock:
-            print("APPEND locked", ev.type, flush=True)
             if ev.type is EventType.TELEMETRY:
                 last = self._last_telemetry.get(key)
                 if (
@@ -177,7 +175,6 @@ class EventStore:
             finally:
                 await cursor.close()
             await conn.commit()
-            print("APPEND committed", ev.type, flush=True)
 
             if inserted and ev.type is EventType.TELEMETRY:
                 self._last_telemetry[key] = ev.ts_mono
@@ -234,9 +231,7 @@ class EventStore:
     ) -> None:
         """Create or update the missions summary row."""
         conn = self._require_conn()
-        print("UPSERT acquire", flush=True)
         async with self._lock:
-            print("UPSERT locked", flush=True)
             await conn.execute(
                 """
                 INSERT INTO missions (mission_id, created_ts_utc, state, plan_json)

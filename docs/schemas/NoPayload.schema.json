@@ -1,0 +1,7 @@
+{
+  "additionalProperties": false,
+  "description": "Explicit empty payload for events that carry no body.",
+  "properties": {},
+  "title": "NoPayload",
+  "type": "object"
+}

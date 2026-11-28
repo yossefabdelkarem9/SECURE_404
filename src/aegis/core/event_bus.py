@@ -34,7 +34,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
-from aegis.contracts import Envelope
+from aegis.contracts import Envelope, EventType
 
 logger = logging.getLogger(__name__)
 
@@ -212,7 +212,7 @@ class InProcBus:
             subscription.queue.put_nowait(ev)
             return
 
-        if subscription.lossy:
+        if subscription.lossy or ev.type is EventType.TELEMETRY:
             try:
                 subscription.queue.get_nowait()
             except asyncio.QueueEmpty:

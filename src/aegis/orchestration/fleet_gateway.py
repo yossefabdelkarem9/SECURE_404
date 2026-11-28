@@ -26,7 +26,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from aegis.adapters.base_adapter import BaseDroneAdapter
-from aegis.contracts import Ack, AckStatus, Envelope, EventType, Vec3
+from aegis.contracts import Ack, AckStatus, Envelope, EventType, Vec3, make_envelope
 from aegis.core.clock import Clock
 from aegis.core.event_bus import EventBus
 from aegis.core.fleet_registry import Fleet
@@ -156,6 +156,12 @@ class FleetGateway:
     def mission_id(self) -> str | None:
         """Mission id bound to every emitted event."""
         return self._mission_id
+
+    def bind_mission(self, mission_id: str) -> None:
+        """Bind ``mission_id`` to the gateway and every registered adapter."""
+        self._mission_id = mission_id
+        for adapter in self._adapters.values():
+            adapter.mission_id = mission_id
 
     @property
     def adapters(self) -> Mapping[str, BaseDroneAdapter]:
@@ -430,7 +436,7 @@ class FleetGateway:
         correlation_id: str | None = None,
     ) -> Envelope:
         self._seq += 1
-        envelope = Envelope(
+        envelope = make_envelope(
             event_id=self._ids.new(),
             seq=self._seq,
             ts_utc=self._clock.now_utc().isoformat(),
@@ -438,7 +444,7 @@ class FleetGateway:
             mission_id=self._mission_id,
             correlation_id=correlation_id,
             source=self._source,
-            type=event_type,
+            event_type=event_type,
             payload=payload,
         )
         await self._bus.publish(envelope)

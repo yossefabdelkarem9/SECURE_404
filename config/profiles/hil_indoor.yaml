@@ -1,0 +1,11 @@
+profile: hil_indoor
+autonomy_level: L1
+bus:
+  backend: inproc
+clock:
+  mode: real
+  time_scale: 1.0
+llm:
+  provider: mock
+perception:
+  source: live_camera

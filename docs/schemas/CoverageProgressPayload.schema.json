@@ -1,0 +1,105 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for ``COVERAGE_PROGRESS``.",
+  "properties": {
+    "drone_id": {
+      "minLength": 1,
+      "title": "Drone Id",
+      "type": "string"
+    },
+    "mission_id": {
+      "minLength": 1,
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "percent": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Percent"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "reassigned_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reassigned From"
+    },
+    "state": {
+      "minLength": 1,
+      "title": "State",
+      "type": "string"
+    },
+    "waypoint_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Waypoint Index"
+    },
+    "waypoints": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Waypoints"
+    },
+    "waypoints_total": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Waypoints Total"
+    }
+  },
+  "required": [
+    "mission_id",
+    "drone_id",
+    "state"
+  ],
+  "title": "CoverageProgressPayload",
+  "type": "object"
+}

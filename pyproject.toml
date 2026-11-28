@@ -15,7 +15,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "aiosqlite",
-    "numpy",
+    "numpy==2.2.6",
     "scipy",
     "shapely",
     "pymap3d",
@@ -32,7 +32,14 @@ dev = [
     "ruff",
     "mypy",
     "types-pyyaml>=6.0.12.20261122",
+    "pytest-cov==6.2.1",
+    "import-linter>=2.17",
+    "pre-commit>=4.7.0",
+    "coverage==7.10.7",
 ]
+
+[project.scripts]
+aegis = "aegis.cli:main"
 
 [tool.uv]
 package = true
@@ -114,3 +121,36 @@ testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
+
+[tool.coverage.run]
+source = ["src/aegis"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85.0
+show_missing = true
+skip_covered = false
+
+[tool.importlinter]
+root_package = "aegis"
+
+[[tool.importlinter.contracts]]
+name = "contracts are standalone"
+type = "independence"
+modules = [
+    "aegis.contracts",
+]
+
+[[tool.importlinter.contracts]]
+name = "core does not depend on upper layers"
+type = "forbidden"
+source_modules = ["aegis.core"]
+forbidden_modules = [
+    "aegis.adapters",
+    "aegis.perception",
+    "aegis.planning",
+    "aegis.cognitive",
+    "aegis.orchestration",
+    "aegis.api",
+    "aegis.reporting",
+]

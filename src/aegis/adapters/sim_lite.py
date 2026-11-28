@@ -53,10 +53,12 @@ from aegis.contracts import (
     PositionSource,
     Telemetry,
     Vec3,
+    make_envelope,
 )
 from aegis.core.clock import Clock
 from aegis.core.event_bus import EventBus
 from aegis.core.ids import Uuid7Factory
+from aegis.core.safety_supervisor import SafetyLimits
 from aegis.planning.energy import GRAVITY, EnergyModel
 
 from .base_adapter import BaseDroneAdapter
@@ -89,7 +91,7 @@ APPROACH_TAU_S = 0.8
 POSITION_TOLERANCE_M = 0.02
 BATTERY_FULL_V = 12.6
 
-FAILSAFE_TIMEOUT_S = 5.0
+FAILSAFE_TIMEOUT_S = SafetyLimits().failsafe_timeout_s
 """S-12 local watchdog: seconds of orchestrator silence before RTL/LAND."""
 
 FAILSAFE_POLL_S = 0.2
@@ -139,8 +141,8 @@ class SimDroneState(StrEnum):
     CONNECTED = "CONNECTED"
     ARMED = "ARMED"
     TAKEOFF = "TAKEOFF"
-    HOVER = "HOVER"
-    EN_ROUTE = "EN_ROUTE"
+    HOVERING = "HOVERING"
+    TRANSIT = "TRANSIT"
     RTL = "RTL"
     LANDING = "LANDING"
     LANDED = "LANDED"
@@ -438,7 +440,7 @@ class SimLiteAdapter(BaseDroneAdapter):
             alt_m,
             speed=TAKEOFF_SPEED_MS,
         )
-        await self._set_state(SimDroneState.HOVER, correlation_id=cid)
+        await self._set_state(SimDroneState.HOVERING, correlation_id=cid)
         return self._ack(cid, AckStatus.OK)
 
     async def goto_local(
@@ -463,9 +465,9 @@ class SimLiteAdapter(BaseDroneAdapter):
 
         if yaw is not None:
             self._yaw = yaw
-        await self._set_state(SimDroneState.EN_ROUTE, correlation_id=cid)
+        await self._set_state(SimDroneState.TRANSIT, correlation_id=cid)
         await self._move_to(e, n, u, speed=self._effective_max_speed())
-        await self._set_state(SimDroneState.HOVER, correlation_id=cid)
+        await self._set_state(SimDroneState.HOVERING, correlation_id=cid)
         return self._ack(cid, AckStatus.OK)
 
     async def rtl(self, *, command_id: str | None = None) -> Ack:
@@ -534,7 +536,7 @@ class SimLiteAdapter(BaseDroneAdapter):
 
         self._payload_released = True
         await self._set_state(SimDroneState.DROPPING, correlation_id=cid)
-        await self._set_state(SimDroneState.HOVER, correlation_id=cid)
+        await self._set_state(SimDroneState.HOVERING, correlation_id=cid)
         return self._ack(cid, AckStatus.OK)
 
     async def start_tow(self, *, command_id: str | None = None) -> Ack:
@@ -572,7 +574,7 @@ class SimLiteAdapter(BaseDroneAdapter):
             return self._ack(cid, AckStatus.REJECTED, "not towing")
 
         self._towing = False
-        await self._set_state(SimDroneState.HOVER, correlation_id=cid)
+        await self._set_state(SimDroneState.HOVERING, correlation_id=cid)
         return self._ack(cid, AckStatus.OK)
 
     # ------------------------------------------------------------------
@@ -822,7 +824,7 @@ class SimLiteAdapter(BaseDroneAdapter):
         correlation_id: str | None = None,
     ) -> Envelope:
         self._seq += 1
-        envelope = Envelope(
+        envelope = make_envelope(
             event_id=self._ids.new(),
             seq=self._seq,
             ts_utc=self.clock.now_utc().isoformat(),
@@ -830,7 +832,7 @@ class SimLiteAdapter(BaseDroneAdapter):
             mission_id=self.mission_id,
             correlation_id=correlation_id,
             source=self.drone_id,
-            type=event_type,
+            event_type=event_type,
             payload=payload,
         )
         await self._bus.publish(envelope)

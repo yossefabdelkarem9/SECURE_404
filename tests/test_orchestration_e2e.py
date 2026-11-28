@@ -449,10 +449,20 @@ async def test_scout_link_loss_reassigns_remaining_sector(tmp_path: Path) -> Non
                 for running in asyncio.all_tasks():
                     print("TASK", running.get_name(), running.get_coro())
                     running.print_stack()
-            print("DEBUG", harness.clock.now_mono(), {
-                drone_id: (controller.state, controller.progress_index, controller.total_waypoints, controller.failed, controller.done)
-                for drone_id, controller in session.controllers.items()
-            })
+            print(
+                "DEBUG",
+                harness.clock.now_mono(),
+                {
+                    drone_id: (
+                        controller.state,
+                        controller.progress_index,
+                        controller.total_waypoints,
+                        controller.failed,
+                        controller.done,
+                    )
+                    for drone_id, controller in session.controllers.items()
+                },
+            )
         print("DEBUG reassignments", session.reassignments, "t=", harness.clock.now_mono())
         assert session.reassignments, "the failed scout never handed over its sector"
 

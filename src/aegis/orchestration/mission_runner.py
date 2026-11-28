@@ -34,19 +34,20 @@ from aegis.adapters.base_adapter import BaseDroneAdapter
 from aegis.cognitive.plan_compiler import PlanningSettings, load_planning_settings
 from aegis.contracts import (
     Ack,
-    AckStatus,
     ActionType,
     DroneRole,
     Envelope,
     EventType,
     MissionPlan,
     PlanStep,
+    make_envelope,
 )
 from aegis.core.clock import Clock
 from aegis.core.event_bus import EventBus, Subscription
 from aegis.core.event_store import EventStore
 from aegis.core.fleet_registry import Fleet
 from aegis.core.ids import Uuid7Factory
+from aegis.core.safety_supervisor import CommandGate, WorldView
 from aegis.core.state_machine import MissionFSM
 from aegis.planning.coverage import CoverageConfig, ScoutState, plan_coverage
 
@@ -56,6 +57,7 @@ from .fleet_gateway import (
     CommandTimeoutError,
     FleetGateway,
     GatewayError,
+    SnapshotProvider,
 )
 
 __all__ = [
@@ -89,7 +91,7 @@ class MissionRunResult:
 
 
 class MissionRunner:
-    """Execute a fixed plan on one drone and persist the whole event stream."""
+    """Execute a fixed plan on one drone through ``FleetGateway`` and persist events."""
 
     def __init__(
         self,
@@ -97,15 +99,30 @@ class MissionRunner:
         bus: EventBus,
         store: EventStore,
         clock: Clock,
-        adapters: Mapping[str, BaseDroneAdapter],
+        adapters: Mapping[str, BaseDroneAdapter] | None = None,
+        gateway: FleetGateway | None = None,
+        gate: CommandGate | None = None,
+        world: Callable[[], WorldView] | None = None,
+        snapshots: SnapshotProvider | None = None,
+        fleet: Fleet | None = None,
         source: str = "MISSION_RUNNER",
     ) -> None:
-        if not adapters:
-            raise ValueError("MissionRunner needs at least one adapter")
+        if gateway is None:
+            if not adapters:
+                raise ValueError("MissionRunner needs at least one adapter or a gateway")
+            gateway = FleetGateway(
+                bus=bus,
+                clock=clock,
+                adapters=adapters,
+                gate=gate,
+                world=world,
+                snapshots=snapshots,
+                fleet=fleet,
+            )
         self._bus = bus
         self._store = store
         self._clock = clock
-        self._adapters = dict(adapters)
+        self._gateway = gateway
         self._source = source
         self._ids = Uuid7Factory(clock, tag=source)
 
@@ -113,6 +130,11 @@ class MissionRunner:
         self._mission_id: str | None = None
         self._seq = 0
         self._command_seq = 0
+
+    @property
+    def gateway(self) -> FleetGateway:
+        """Command channel wrapping every adapter behind ``CommandGate``."""
+        return self._gateway
 
     # ------------------------------------------------------------------
     # Wiring
@@ -125,7 +147,7 @@ class MissionRunner:
         self._subscription = self._bus.subscribe(
             "*",
             self._persist,
-            qsize=10_000,
+            qsize=100_000,
             lossy=False,
         )
 
@@ -149,15 +171,14 @@ class MissionRunner:
     # Execution
     # ------------------------------------------------------------------
     async def run(self, plan: MissionPlan, *, drone_id: str) -> MissionRunResult:
-        """Execute ``plan`` on ``drone_id`` and return the command acks."""
-        try:
-            adapter = self._adapters[drone_id]
-        except KeyError as exc:
-            raise MissionRunError(f"unknown drone {drone_id!r}") from exc
+        """Execute ``plan`` on ``drone_id`` via ``FleetGateway`` and return acks."""
+        if not self._gateway.has_drone(drone_id):
+            raise MissionRunError(f"unknown drone {drone_id!r}")
+        adapter = self._gateway.adapters[drone_id]
 
         await self.start()
         self._mission_id = plan.mission_id
-        adapter.mission_id = plan.mission_id
+        self._gateway.bind_mission(plan.mission_id)
 
         created_ts_utc = self._clock.now_utc().isoformat()
         plan_json = plan.model_dump_json()
@@ -180,18 +201,27 @@ class MissionRunner:
         )
 
         try:
-            acks.append(await self._connect(adapter, drone_id))
             acks.append(
-                await self._command(
-                    drone_id,
-                    "arm",
-                    {},
-                    lambda cid: adapter.arm(command_id=cid),
-                )
+                (
+                    await self._gateway.execute(
+                        drone_id,
+                        "connect",
+                        command_id=self._next_command_id(),
+                    )
+                ).ack
+            )
+            acks.append(
+                (
+                    await self._gateway.execute(
+                        drone_id,
+                        "arm",
+                        command_id=self._next_command_id(),
+                    )
+                ).ack
             )
 
             for step in plan.steps:
-                acks.append(await self._dispatch(adapter, drone_id, plan, step))
+                acks.append(await self._dispatch(drone_id, plan, step))
                 executed += 1
 
             await adapter.disconnect()
@@ -236,131 +266,57 @@ class MissionRunner:
             commands=tuple(acks),
         )
 
-    async def _connect(self, adapter: BaseDroneAdapter, drone_id: str) -> Ack:
-        """Open the link; the HAL returns ``None`` here, so the runner acks."""
-        command_id = self._next_command_id()
-        await self._emit(
-            EventType.COMMAND_SENT,
-            {
-                "command_id": command_id,
-                "drone_id": drone_id,
-                "action": "connect",
-                "params": {},
-            },
-            correlation_id=command_id,
-        )
-        try:
-            await adapter.connect()
-        except Exception as exc:
-            ack = Ack(
-                command_id=command_id,
-                drone_id=drone_id,
-                status=AckStatus.REJECTED,
-                reason=str(exc),
-                ts_mono=self._clock.now_mono(),
-            )
-            await self._record_ack(ack, "connect")
-            raise MissionRunError(f"connect failed on {drone_id}: {exc}") from exc
-
-        ack = Ack(
-            command_id=command_id,
-            drone_id=drone_id,
-            status=AckStatus.OK,
-            ts_mono=self._clock.now_mono(),
-        )
-        await self._record_ack(ack, "connect")
-        return ack
-
     async def _dispatch(
         self,
-        adapter: BaseDroneAdapter,
         drone_id: str,
         plan: MissionPlan,
         step: PlanStep,
     ) -> Ack:
-        """Translate one plan step into a HAL command."""
+        """Translate one plan step into a gated ``FleetGateway`` command."""
         match step.action:
             case ActionType.TAKEOFF:
                 altitude = float(step.params.get("alt_m", plan.coverage.altitude_m))
-                return await self._command(
+                outcome = await self._gateway.execute(
                     drone_id,
                     "takeoff",
                     {"alt_m": altitude},
-                    lambda cid: adapter.takeoff(altitude, command_id=cid),
+                    command_id=self._next_command_id(),
+                    altitude_m=altitude,
                 )
+                return outcome.ack
             case ActionType.GOTO:
                 east = float(step.params["e"])
                 north = float(step.params["n"])
                 up = float(step.params["u"])
                 raw_yaw = step.params.get("yaw")
                 yaw = None if raw_yaw is None else float(raw_yaw)
-                return await self._command(
+                outcome = await self._gateway.execute(
                     drone_id,
                     "goto_local",
                     {"e": east, "n": north, "u": up, "yaw": yaw},
-                    lambda cid: adapter.goto_local(east, north, up, yaw, command_id=cid),
+                    command_id=self._next_command_id(),
+                    target_enu=(east, north, up),
+                    altitude_m=up,
                 )
+                return outcome.ack
             case ActionType.RETURN_TO_LAUNCH:
-                return await self._command(
+                outcome = await self._gateway.execute(
                     drone_id,
                     "rtl",
-                    {},
-                    lambda cid: adapter.rtl(command_id=cid),
+                    command_id=self._next_command_id(),
                 )
+                return outcome.ack
             case ActionType.LAND:
-                return await self._command(
+                outcome = await self._gateway.execute(
                     drone_id,
                     "land",
-                    {},
-                    lambda cid: adapter.land(command_id=cid),
+                    command_id=self._next_command_id(),
                 )
+                return outcome.ack
             case _:
                 raise MissionRunError(
                     f"action {step.action.value} is outside the Task 1.4 walking skeleton"
                 )
-
-    async def _command(
-        self,
-        drone_id: str,
-        action: str,
-        params: dict[str, Any],
-        call: CommandCall,
-    ) -> Ack:
-        """Send one command, log ``COMMAND_SENT``/``COMMAND_ACKED``, check it."""
-        command_id = self._next_command_id()
-        await self._emit(
-            EventType.COMMAND_SENT,
-            {
-                "command_id": command_id,
-                "drone_id": drone_id,
-                "action": action,
-                "params": params,
-            },
-            correlation_id=command_id,
-        )
-
-        ack = await call(command_id)
-        await self._record_ack(ack, action)
-
-        if ack.status is not AckStatus.OK:
-            raise MissionRunError(
-                f"command {action!r} on {drone_id} failed: "
-                f"{ack.status} ({ack.reason or 'no reason'})"
-            )
-        return ack
-
-    async def _record_ack(self, ack: Ack, action: str) -> None:
-        await self._emit(
-            EventType.COMMAND_ACKED,
-            {
-                "command_id": ack.command_id,
-                "drone_id": ack.drone_id,
-                "action": action,
-                "status": str(ack.status),
-                "reason": ack.reason,
-            },
-            correlation_id=ack.command_id,
-        )
 
     # ------------------------------------------------------------------
     # Helpers
@@ -378,7 +334,7 @@ class MissionRunner:
         correlation_id: str | None = None,
     ) -> Envelope:
         self._seq += 1
-        envelope = Envelope(
+        envelope = make_envelope(
             event_id=self._ids.new(),
             seq=self._seq,
             ts_utc=self._clock.now_utc().isoformat(),
@@ -386,7 +342,7 @@ class MissionRunner:
             mission_id=self._mission_id,
             correlation_id=correlation_id,
             source=self._source,
-            type=event_type,
+            event_type=event_type,
             payload=payload,
         )
         await self._bus.publish(envelope)
@@ -680,6 +636,8 @@ class SwarmSession:
         errors = [result for result in results if isinstance(result, BaseException)]
         state = "FAILED" if errors else "COMPLETED"
         self.coverage_complete = self._unassigned_waypoints == 0 and not errors
+        for adapter in runner.gateway.adapters.values():
+            await adapter.disconnect()
         await runner._emit_state(
             state,
             scouts=len(self.assignments),
@@ -720,7 +678,7 @@ class SwarmSession:
         for controller in self.controllers.values():
             controller.request_finish()
 
-    async def wait_for_coverage(self, *, timeout_s: float = 3600.0) -> None:
+    async def wait_for_coverage(self, *, timeout_s: float = 7200.0) -> None:
         """Block until every chunk is flown, failed or waiting for finish."""
         clock = self.runner.clock
         deadline = clock.now_mono() + timeout_s
@@ -731,7 +689,20 @@ class SwarmSession:
             ):
                 return
             await clock.sleep(0.5)
-        raise MissionRunError("timed out waiting for coverage to finish")
+        states = [
+            (
+                controller.drone_id,
+                controller.state,
+                controller.remaining_count,
+                controller.done,
+                controller.failed,
+                controller.scan_complete,
+            )
+            for controller in self.controllers.values()
+        ]
+        raise MissionRunError(
+            f"timed out waiting for coverage to finish; controllers={states}"
+        )
 
     def _chunk_index(self, drone_id: str) -> int:
         for assignment in self.assignments:
@@ -1110,7 +1081,7 @@ class SwarmMissionRunner:
         correlation_id: str | None = None,
     ) -> Envelope:
         self._seq += 1
-        envelope = Envelope(
+        envelope = make_envelope(
             event_id=self._ids.new(),
             seq=self._seq,
             ts_utc=self._clock.now_utc().isoformat(),
@@ -1118,7 +1089,7 @@ class SwarmMissionRunner:
             mission_id=self._mission_id,
             correlation_id=correlation_id,
             source=self._source,
-            type=event_type,
+            event_type=event_type,
             payload=payload,
         )
         await self._bus.publish(envelope)

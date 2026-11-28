@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "Payload for ``APPROVAL_GRANTED``.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "drone_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Drone Id"
+    },
+    "incident_id": {
+      "minLength": 1,
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "request_id": {
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "token_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Token Id"
+    }
+  },
+  "required": [
+    "request_id",
+    "incident_id",
+    "action"
+  ],
+  "title": "ApprovalGrantedPayload",
+  "type": "object"
+}

@@ -222,7 +222,7 @@ async def test_takeoff_climbs_along_the_u_axis() -> None:
 
         assert (e, n) == pytest.approx((0.0, 0.0), abs=0.05)
         assert u == pytest.approx(12.0, abs=0.05)
-        assert state is SimDroneState.HOVER
+        assert state is SimDroneState.HOVERING
     finally:
         await adapter.disconnect()
         await recorder.close()
@@ -280,7 +280,7 @@ async def test_heartbeats_keep_the_local_failsafe_quiet() -> None:
         for _ in range(10):
             await clock.sleep(1.0)
             adapter.heartbeat()
-        assert adapter.state is SimDroneState.HOVER
+        assert adapter.state is SimDroneState.HOVERING
         assert not fired.is_set()
 
         # Stop the heartbeats and the watchdog finally fires.

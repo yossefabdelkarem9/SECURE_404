@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "Vec3": {
+      "additionalProperties": false,
+      "description": "A vector in the local ENU world frame, in metres.\n\n``e`` is East, ``n`` is North and ``u`` is Up.  This is the only\nworld-frame representation used outside ``mavlink_adapter``; NED must\nnever appear in contracts or domain code.",
+      "properties": {
+        "e": {
+          "title": "E",
+          "type": "number"
+        },
+        "n": {
+          "title": "N",
+          "type": "number"
+        },
+        "u": {
+          "title": "U",
+          "type": "number"
+        }
+      },
+      "required": [
+        "e",
+        "n",
+        "u"
+      ],
+      "title": "Vec3",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Payload for ``TARGET_CANDIDATE`` (tracker estimate or incident drift update).",
+  "properties": {
+    "cls": {
+      "minLength": 1,
+      "title": "Cls",
+      "type": "string"
+    },
+    "confirmed": {
+      "default": false,
+      "title": "Confirmed",
+      "type": "boolean"
+    },
+    "hits": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hits"
+    },
+    "incident_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Incident Id"
+    },
+    "last_seen": {
+      "minimum": 0.0,
+      "title": "Last Seen",
+      "type": "number"
+    },
+    "pos_enu": {
+      "$ref": "#/$defs/Vec3"
+    },
+    "reporters": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reporters",
+      "type": "array"
+    },
+    "sigma_m": {
+      "minimum": 0.0,
+      "title": "Sigma M",
+      "type": "number"
+    },
+    "snapshot_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Snapshot Path"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source"
+    },
+    "target_id": {
+      "minLength": 1,
+      "title": "Target Id",
+      "type": "string"
+    },
+    "vel_enu": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Vec3"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "window": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Window"
+    }
+  },
+  "required": [
+    "target_id",
+    "cls",
+    "pos_enu",
+    "sigma_m",
+    "last_seen"
+  ],
+  "title": "TargetCandidatePayload",
+  "type": "object"
+}
