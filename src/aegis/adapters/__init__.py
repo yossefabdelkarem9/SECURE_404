@@ -13,7 +13,14 @@ from .sim_lite import (
     default_sim_capabilities,
     rescue_sim_capabilities,
 )
-from .sim_world import DriftingVictim, VictimState
+from .sim_world import (
+    DriftingVictim,
+    ScenarioFault,
+    ScenarioSpec,
+    ScenarioVictim,
+    SimWorld,
+    VictimState,
+)
 
 __all__ = [
     "FAILSAFE_TIMEOUT_S",
@@ -24,8 +31,12 @@ __all__ = [
     "Fault",
     "FaultInjector",
     "FaultKind",
+    "ScenarioFault",
+    "ScenarioSpec",
+    "ScenarioVictim",
     "SimDroneState",
     "SimLiteAdapter",
+    "SimWorld",
     "VictimState",
     "build_adapters",
     "default_sim_capabilities",

@@ -1,0 +1,17 @@
+name: low_battery
+seed: 101
+zone: EAST_COAST_A
+wind: [0.5, 0.1]
+victims:
+  - victim_id: V-LOW
+    pos_enu: [420, 280]
+    seed: 101
+faults:
+  - drone_id: RESCUE_01
+    kind: battery_leak
+    start_s: 0
+    duration_s: 300
+    magnitude: 0.1
+acceptance:
+  coverage_ratio: 0.95
+  rescue_feasible: false

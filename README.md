@@ -16,6 +16,21 @@ uv run mypy src/
 uv run pytest
 ```
 
+## Demo
+
+```bash
+uv run python scripts/demo_sar.py scenarios/sar_basic.yaml --steps 6 --step-s 10
+```
+
+Available scenarios live in `scenarios/`:
+
+- `sar_basic.yaml`
+- `sar_drift.yaml`
+- `multi_victim.yaml`
+- `link_loss.yaml`
+- `low_battery.yaml`
+- `false_positives_storm.yaml`
+
 ## Layout
 
 ```text

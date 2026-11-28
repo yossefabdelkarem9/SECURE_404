@@ -1,0 +1,17 @@
+name: link_loss
+seed: 88
+zone: EAST_COAST_A
+wind: [0.2, 0.2]
+victims:
+  - victim_id: V-LINK
+    pos_enu: [330, 210]
+    seed: 88
+faults:
+  - drone_id: SCOUT_01
+    kind: link_loss
+    start_s: 8
+    duration_s: 12
+    magnitude: 1
+acceptance:
+  coverage_ratio: 0.95
+  reassignment_required: true

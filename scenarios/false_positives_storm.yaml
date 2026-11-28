@@ -1,0 +1,23 @@
+name: false_positives_storm
+seed: 144
+zone: EAST_COAST_A
+wind: [3.0, 1.5]
+victims:
+  - victim_id: V-STORM
+    pos_enu: [350, 230]
+    seed: 144
+faults:
+  - drone_id: SCOUT_01
+    kind: frame_loss
+    start_s: 20
+    duration_s: 15
+    magnitude: 1
+  - drone_id: SCOUT_02
+    kind: gust
+    start_s: 30
+    duration_s: 20
+    magnitude: 3
+    direction_deg: 45
+acceptance:
+  coverage_ratio: 0.95
+  no_unconfirmed_rescue: true

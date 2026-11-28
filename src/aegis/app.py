@@ -8,7 +8,7 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from aegis.adapters import BaseDroneAdapter, build_adapters
+from aegis.adapters import BaseDroneAdapter, ScenarioSpec, SimWorld, build_adapters
 from aegis.cognitive import (
     LLMProvider,
     MockProvider,
@@ -62,18 +62,23 @@ class AegisApp:
     compiler: PlanCompiler
     planning_settings: PlanningSettings
     rng: random.Random
+    world: SimWorld | None = None
 
     async def start(self) -> None:
         """Connect the store and start the safety supervisor."""
         await self.store.connect()
         await self.runner.start()
         await self.supervisor.start()
+        if self.world is not None:
+            await self.world.start()
 
     async def close(self) -> None:
         """Stop supervisor, flush runner, close store and bus."""
         await self.supervisor.stop()
         for adapter in self.adapters.values():
             await adapter.disconnect()
+        if self.world is not None:
+            await self.world.close()
         await self.runner.close()
         await self.store.close()
         await self.bus.close()
@@ -89,6 +94,7 @@ def build_app(
     shoreline_path: str | Path = "config/shoreline.yaml",
     db_path: str | Path | None = None,
     seed: int = 0,
+    scenario_path: str | Path | None = None,
 ) -> AegisApp:
     """Assemble the full AEGIS runtime graph from configuration."""
     settings = load_system_settings(settings_path, profile=profile)
@@ -154,6 +160,14 @@ def build_app(
         fleet=fleet,
         settings=planning_settings,
     )
+    scenario_world: SimWorld | None = None
+    if scenario_path is not None:
+        scenario = ScenarioSpec.load(scenario_path)
+        scenario_world = SimWorld(
+            clock=clock,
+            scenario=scenario,
+            world_config=world_config,
+        )
     return AegisApp(
         settings=settings,
         clock=clock,
@@ -169,6 +183,7 @@ def build_app(
         compiler=compiler,
         planning_settings=planning_settings,
         rng=random.Random(seed),
+        world=scenario_world,
     )
 
 

@@ -53,8 +53,14 @@ async def _cmd_run(
     mission_id: str,
     db_path: str | None,
     seed: int,
+    scenario: str | None,
 ) -> int:
-    app = build_app(profile=profile, db_path=db_path, seed=seed)
+    app = build_app(
+        profile=profile,
+        db_path=db_path,
+        seed=seed,
+        scenario_path=scenario,
+    )
     await app.start()
     try:
         plan, validation, result = await run_command_once(
@@ -121,6 +127,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--mission-id", default="M-CLI-001")
     p_run.add_argument("--db", default=None)
     p_run.add_argument("--seed", type=int, default=0)
+    p_run.add_argument("--scenario", default=None)
 
     p_rep = sub.add_parser("replay", help="Replay a stored mission")
     p_rep.add_argument("--mission-id", required=True)
@@ -148,6 +155,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 mission_id=args.mission_id,
                 db_path=args.db,
                 seed=args.seed,
+                scenario=args.scenario,
             )
         )
     if args.subcommand == "replay":

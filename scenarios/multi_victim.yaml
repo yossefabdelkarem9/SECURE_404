@@ -1,0 +1,15 @@
+name: multi_victim
+seed: 73
+zone: EAST_COAST_A
+wind: [0.3, 0.0]
+victims:
+  - victim_id: V-001
+    pos_enu: [270, 180]
+    seed: 73
+  - victim_id: V-002
+    pos_enu: [390, 260]
+    seed: 74
+faults: []
+acceptance:
+  coverage_ratio: 0.95
+  all_victims_rescued: true
